@@ -82,3 +82,11 @@
 .cover[data-tone="1"] { background: #1d3f63; }
 .cover[data-tone="2"] { background: #7a3524; }
 .cover[data-tone="3"] { background: #4a4620; }
+
+/* La sala de estudio es oscura en ambos temas: el video manda. */
+.sala {
+  color-scheme: dark; background: var(--c-page); color: var(--c-ink);
+  --c-page: #101714; --c-panel: #18211d; --c-ink: #e9efeb; --c-soft: #a3b1a9; --c-line: #2d3a34; --c-field: #71827a;
+  --c-action: #74cfa9; --c-action-strong: #93dfbf; --c-on-action: #0a1f17; --c-tint: #1d3229; --c-progress: #efb457;
+  --c-danger: #ff9d92; --c-danger-tint: #3a1d1a;
+}

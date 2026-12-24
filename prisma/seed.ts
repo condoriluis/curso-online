@@ -1,5 +1,6 @@
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { newCode } from "../src/modules/learning/rules";
 import { hashPassword } from "better-auth/crypto";
 import { PrismaClient, type Level } from "../src/generated/prisma/client";
 import { normalize, slugify } from "../src/modules/catalog/filters";
@@ -81,6 +82,38 @@ const courses: Seed[] = [
     about: "Pequeños programas que ahorran horas de trabajo repetido, escritos paso a paso y pensados para que puedas adaptarlos.", outcomes: ["Renombrar archivos en lote", "Programar una tarea diaria"], requirements: [], modules: [["Primeros pasos", ["Tu primer script"]]], preview: "Empieza por la tarea que más repites.", ratings: [] },
 ];
 
+/** Inscripciones, avance, un cuestionario, un certificado y preguntas para recorrer el área de estudio. */
+async function study(teachers: Record<string, { id: string; name: string }>, students: { id: string; name: string }[]) {
+  const [lucia, diego] = students as [{ id: string; name: string }, { id: string; name: string }];
+  for (const r of await db.rating.findMany()) await db.enrollment.create({ data: { userId: r.userId, courseId: r.courseId, source: "MANUAL", createdAt: new Date(r.createdAt.getTime() - 20 * 86400_000), lastActivityAt: r.createdAt } });
+
+  const load = (slug: string) => db.course.findUniqueOrThrow({ where: { slug }, include: { modules: { orderBy: { position: "asc" }, include: { lessons: { orderBy: { position: "asc" } } } } } });
+  const web = await load("publica-tu-primera-web-desde-cero");
+  const last = web.modules.at(-1)!;
+  const q = (text: string, explanation: string, options: [string, boolean][]) => ({ text, explanation, options: { create: options.map(([t, isCorrect], position) => ({ text: t, isCorrect, position })) } });
+  await db.lesson.create({ data: {
+    moduleId: last.id, type: "QUIZ", title: "Comprueba lo que aprendiste", position: last.lessons.length, durationSec: 300, content: "Repasa tus apuntes antes de empezar.",
+    quiz: { create: { passPct: 60, maxAttempts: 3, questions: { create: [
+      { position: 0, ...q("¿Qué etiqueta indica el título principal de una página?", "Hay un solo h1 por página, y resume de qué trata.", [["h1", true], ["title", false], ["strong", false]]) },
+      { position: 1, ...q("¿Qué hace que un sitio se adapte a un teléfono?", "El diseño fluido y las consultas de medios trabajan juntos.", [["Medidas fluidas", true], ["Consultas de medios", true], ["Usar solo imágenes", false]]) },
+      { position: 2, ...q("¿Para qué sirve el texto alternativo de una imagen?", "Lo leen los lectores de pantalla y aparece si la imagen no carga.", [["Para describirla a quien no la ve", true], ["Para cambiar su tamaño", false]]) },
+    ] } } },
+  } });
+  await db.course.update({ where: { id: web.id }, data: { lessonCount: { increment: 1 }, durationSec: { increment: 300 } } });
+
+  const flat = web.modules.flatMap((m) => m.lessons);
+  await db.lessonProgress.createMany({ data: flat.slice(0, 4).map((l) => ({ userId: lucia.id, lessonId: l.id, completedAt: new Date() })) });
+  await db.enrollment.update({ where: { userId_courseId: { userId: lucia.id, courseId: web.id } }, data: { lastLessonId: flat[4]!.id, lastActivityAt: new Date() } });
+  await db.note.create({ data: { userId: lucia.id, lessonId: flat[4]!.id, body: "Volver a leer esta parte antes de publicar." } });
+  await db.thread.create({ data: { lessonId: flat[1]!.id, userId: diego.id, title: "¿Necesito comprar un dominio?", body: "Quiero publicar mi sitio de práctica y no sé si hace falta pagar.", answered: true, resolved: true, replies: { create: { userId: teachers.marina!.id, isInstructor: true, body: "No para practicar. Un servicio gratuito te da una dirección propia; el dominio puede esperar." } } } });
+  await db.thread.create({ data: { lessonId: flat[4]!.id, userId: diego.id, title: "¿Qué hago si el estilo no cambia?", body: "Guardé el archivo y recargué, pero la página se ve igual." } });
+
+  const sql = await load("sql-para-responder-preguntas");
+  await db.lessonProgress.createMany({ data: sql.modules.flatMap((m) => m.lessons).map((l) => ({ userId: lucia.id, lessonId: l.id, completedAt: new Date() })) });
+  await db.enrollment.upsert({ where: { userId_courseId: { userId: lucia.id, courseId: sql.id } }, create: { userId: lucia.id, courseId: sql.id, source: "MANUAL", completedAt: new Date() }, update: { completedAt: new Date() } });
+  await db.certificate.create({ data: { code: newCode(), userId: lucia.id, courseId: sql.id, studentName: lucia.name, courseTitle: sql.title, instructors: teachers.ines!.name, durationSec: sql.durationSec } });
+}
+
 async function main() {
   if (await db.user.count()) return console.log("La base ya tiene usuarios: no se cargaron datos de ejemplo.");
   await person("Admin de ejemplo", "admin@example.com", "ADMIN");
@@ -132,6 +165,7 @@ async function main() {
     } });
     if (c.status === "IN_REVIEW") await db.courseReview.create({ data: { courseId: id, submittedBy: teachers[c.by[0]!]!.id, note: "Es mi primera versión. Me interesa saber si el inicio se entiende." } });
   }
+  await study(teachers, students);
   console.log(`Datos de ejemplo listos. Contraseña de todas las cuentas: ${PASSWORD}\n  Administrador: admin@example.com\n  Instructora:   marina@example.com\n  Estudiante:    lucia@example.com`);
 }
 

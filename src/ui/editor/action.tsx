@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import type { Result } from "@/modules/authoring/actions";
+import type { Result } from "@/modules/run";
 import { buttonClass } from "../kit";
 
 /** Ejecuta una acción del editor y muestra su error junto al control. */

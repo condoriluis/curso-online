@@ -5,17 +5,20 @@ import { money, plural } from "@/modules/format";
 import { Stars } from "@/ui/course";
 import { courseStatus } from "@/ui/course-status";
 import { Archive, Duplicate, Respond } from "@/ui/editor/course-buttons";
+import { newStudents, waitingQuestions } from "@/modules/learning/queries";
 import { ButtonLink, Empty, PageTitle, Tag } from "@/ui/kit";
 
 export default async function InstructorPanel() {
   const user = await requireInstructor();
-  const [courses, invitations] = await Promise.all([
+  const [waiting, students, courses, invitations] = await Promise.all([
+    waitingQuestions(user.id), newStudents(user.id),
     db.course.findMany({ where: { instructors: { some: { userId: user.id } } }, orderBy: { updatedAt: "desc" }, include: { instructors: { where: { userId: user.id } }, reviews: { where: { status: "PENDING" }, select: { isChange: true } } } }),
     db.courseInvitation.findMany({ where: { userId: user.id, status: "PENDING" }, include: { course: { select: { title: true, instructors: { where: { isOwner: true }, select: { user: { select: { name: true } } } } } } } }),
   ]);
   return (
     <>
       <div className="flex flex-wrap items-start justify-between gap-4"><PageTitle title="Mis cursos" />{courses.length > 0 && <ButtonLink href="/instructor/cursos/nuevo">Crear curso</ButtonLink>}</div>
+      {courses.some((c) => c.publishedAt) && <dl className="num mb-10 grid grid-cols-2 border-y border-line">{[["Preguntas sin responder", waiting, "/instructor/preguntas"], ["Alumnos nuevos en 30 días", students, "/instructor/alumnos"]].map(([k, v, href], i) => <div key={k} className={`relative py-5 hover:text-action ${i ? "border-l border-line pl-6" : ""}`}><dt><Link className="after:absolute after:inset-0" href={String(href)}>{k}</Link></dt><dd className="font-display text-3xl font-bold">{v}</dd></div>)}</dl>}
       {invitations.length > 0 && (
         <section className="mb-10" aria-labelledby="invitaciones"><h2 id="invitaciones" className="mb-3 text-2xl">Invitaciones</h2>
           <ul className="border-t border-line">{invitations.map((i) => (

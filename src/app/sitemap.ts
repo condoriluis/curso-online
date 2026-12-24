@@ -12,7 +12,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     db.instructorProfile.findMany({ where: { status: "ACTIVE", user: { status: "ACTIVE" } }, select: { slug: true, updatedAt: true } }),
   ]);
   return [
-    ...["", "/cursos", "/ensenar"].map((p) => ({ url: base + p })),
+    ...["", "/cursos", "/ensenar", "/certificados"].map((p) => ({ url: base + p })),
     ...categories.map((c) => ({ url: `${base}/categorias/${c.slug}` })),
     ...courses.map((c) => ({ url: `${base}/cursos/${c.slug}`, lastModified: c.updatedAt })),
     ...instructors.map((i) => ({ url: `${base}/instructores/${i.slug}`, lastModified: i.updatedAt })),

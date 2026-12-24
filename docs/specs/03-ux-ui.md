@@ -9,7 +9,7 @@ Una identidad editorial y práctica en lugar de la plantilla habitual de academi
 - **Elemento propio:** el *índice del curso*. El temario numerado aparece como motivo en la portada, la ficha, el reproductor y el certificado.
 - **Imagen:** capturas reales de lo que se construye en cada curso y fotos reales de instructores.
 - **Movimiento:** breve y funcional; respeta la preferencia de movimiento reducido.
-- **Temas:** claro y oscuro; el reproductor abre en oscuro.
+- **Temas:** claro y oscuro; el video y el temario de la sala de estudio son siempre oscuros; el texto de la clase sigue el tema elegido.
 
 ## Pantallas
 Detalle en [07-pantallas](07-pantallas.md).

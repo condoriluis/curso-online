@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Upload } from "lucide-react";
 import { buttonClass } from "../kit";
 
-const accepts = { cover: "image/jpeg,image/png,image/webp", trailer: "video/mp4,video/webm", video: "video/mp4,video/webm", resource: ".pdf,.zip,.docx,.xlsx,.pptx,.txt,.md,.csv,.json,.srt,.vtt" };
+const accepts = { cover: "image/jpeg,image/png,image/webp", trailer: "video/mp4,video/webm", video: "video/mp4,video/webm", resource: ".pdf,.zip,.docx,.xlsx,.pptx,.txt,.md,.csv,.json,.srt,.vtt", captions: ".srt,.vtt" };
 
 /** Partes pequeñas: ninguna petición llega al límite de tiempo o tamaño de un servidor intermedio. */
 const PART = 8 * 1024 ** 2;

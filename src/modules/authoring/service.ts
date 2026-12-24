@@ -4,6 +4,7 @@ import { audit } from "@/modules/audit";
 import { canTeach, canUseAdmin, isActive, type Actor } from "@/modules/auth/policy";
 import { normalize, slugify } from "@/modules/catalog/filters";
 import { canMove, isApproved, isReady, lessonProblem, LIMITS, requirements, sameStructure, type CourseShape, type Status } from "./rules";
+import { addNotice } from "@/modules/notices";
 import type * as S from "./schemas";
 
 export class RuleError extends Error {
@@ -190,7 +191,7 @@ export const deleteLesson = (db: PrismaClient, actor: Actor, id: string, lessonI
     const l = lessonOf(c, lessonId);
     const resources = await tx.lessonResource.findMany({ where: { lessonId } });
     await tx.lesson.delete({ where: { id: lessonId } });
-    return dropAssets(tx, [l.videoId, ...resources.map((r) => r.assetId)]);
+    return dropAssets(tx, [l.videoId, l.captionsId, ...resources.map((r) => r.assetId)]);
   });
 
 export const saveQuiz = (db: PrismaClient, actor: Actor, id: string, lessonId: string, input: In<typeof S.quiz>) =>
@@ -204,12 +205,12 @@ export const saveQuiz = (db: PrismaClient, actor: Actor, id: string, lessonId: s
   });
 
 /* Archivos */
-export type Slot = { kind: "cover" } | { kind: "trailer" } | { kind: "video"; lessonId: string; durationSec: number } | { kind: "resource"; lessonId: string };
+export type Slot = { kind: "cover" } | { kind: "trailer" } | { kind: "video"; lessonId: string; durationSec: number } | { kind: "resource" | "captions"; lessonId: string };
 export type NewAsset = { id: string; name: string; mime: string; size: number };
 
 export const attachAsset = (db: PrismaClient, actor: Actor, id: string, slot: Slot, file: NewAsset) =>
   change(db, actor, id, {}, async (tx, c) => {
-    const kind = slot.kind === "cover" ? "IMAGE" : slot.kind === "resource" ? "FILE" : "VIDEO";
+    const kind = slot.kind === "cover" ? "IMAGE" : slot.kind === "resource" || slot.kind === "captions" ? "FILE" : "VIDEO";
     await tx.asset.create({ data: { ...file, kind, courseId: id, ownerId: actor.id } });
     if (slot.kind === "cover") { await tx.course.update({ where: { id }, data: { coverId: file.id } }); return dropAssets(tx, [c.coverId]); }
     if (slot.kind === "trailer") { await tx.course.update({ where: { id }, data: { trailerId: file.id } }); return dropAssets(tx, [c.trailerId]); }
@@ -220,7 +221,11 @@ export const attachAsset = (db: PrismaClient, actor: Actor, id: string, slot: Sl
       return [];
     }
     if (l.type !== "VIDEO") throw new RuleError("Esta clase no es de video.");
-    await tx.lesson.update({ where: { id: l.id }, data: { videoId: file.id, durationSec: slot.durationSec } });
+    if (slot.kind === "captions") {
+      await tx.lesson.update({ where: { id: l.id }, data: { captionsId: file.id } });
+      return dropAssets(tx, [l.captionsId]);
+    }
+    await tx.lesson.update({ where: { id: l.id }, data: { videoId: file.id, durationSec: slot.kind === "video" ? slot.durationSec : 0 } });
     return dropAssets(tx, [l.videoId]);
   });
 
@@ -289,6 +294,7 @@ export async function decide(db: PrismaClient, actor: Actor, input: In<typeof S.
       await tx.course.update({ where: { id: c.id }, data: { status: to, ...(input.approve && { publishedAt: c.publishedAt ?? new Date() }) } });
     }
     await audit(tx, { actorId: actor.id, action: input.approve ? "course.approve" : "course.return", targetType: "Course", targetId: c.id, detail: { isChange: review.isChange, comments: input.comments } });
+    await addNotice(tx, c.instructors.map((i) => i.userId), { title: `${input.approve ? "Aprobaron" : "Devolvieron"} ${review.isChange ? "los cambios de " : ""}“${c.title}”`, body: input.comments, href: `/instructor/cursos/${c.id}/revision` });
     return { courseId: c.id, title: c.title, slug: c.slug, isChange: review.isChange, emails: c.instructors.map((i) => i.user.email) };
   });
 }
@@ -332,6 +338,7 @@ export const invite = (db: PrismaClient, actor: Actor, id: string, input: In<typ
     if (input.sharePct > owner.sharePct + (member?.sharePct ?? 0)) throw new RuleError(`El titular solo puede ceder hasta ${owner.sharePct + (member?.sharePct ?? 0)} %.`, "sharePct");
     await tx.courseInvitation.create({ data: { courseId: id, userId: guest.id, sharePct: input.sharePct } });
     await audit(tx, { actorId: actor.id, action: "course.invite", targetType: "Course", targetId: id, detail: { user: guest.id, sharePct: input.sharePct } });
+    await addNotice(tx, [guest.id], { title: `Te invitaron a enseñar en “${c.title}”`, href: "/instructor" });
     return { email: guest.email, title: c.title };
   });
 

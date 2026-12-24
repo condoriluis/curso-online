@@ -1,4 +1,5 @@
 import Form from "next/form";
+import Link from "next/link";
 import type { Prisma } from "@/generated/prisma/client";
 import { requireAdmin } from "@/modules/auth/session";
 import { db } from "@/modules/db";
@@ -33,7 +34,7 @@ export default async function Users({ searchParams }: { searchParams: Promise<Re
             return (
               <li key={u.id} className="grid gap-4 border-b border-line py-5 xl:grid-cols-[minmax(0,1fr)_auto]">
                 <div className="min-w-0">
-                  <h2 className="flex flex-wrap items-center gap-2 text-lg">{u.name}{admins && <Tag strong>Administrador</Tag>}{u.instructor?.status === "ACTIVE" && <Tag>Instructor</Tag>}{!active && <Tag>Suspendida</Tag>}{!u.emailVerified && <Tag>Correo sin confirmar</Tag>}</h2>
+                  <h2 className="flex flex-wrap items-center gap-2 text-lg"><Link className="link" href={`/admin/usuarios/${u.id}`}>{u.name}</Link>{admins && <Tag strong>Administrador</Tag>}{u.instructor?.status === "ACTIVE" && <Tag>Instructor</Tag>}{!active && <Tag>Suspendida</Tag>}{!u.emailVerified && <Tag>Correo sin confirmar</Tag>}</h2>
                   <p className="break-words text-soft">{u.email}</p>
                   <p className="num text-sm text-soft">Desde {date(u.createdAt)}, {plural(u._count.sessions, "sesión", "sesiones")}</p>
                 </div>

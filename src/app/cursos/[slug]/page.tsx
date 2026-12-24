@@ -10,6 +10,8 @@ import { date, duration, money, plural } from "@/modules/format";
 import { Stars, tone } from "@/ui/course";
 import { lessonTypes } from "@/ui/editor/lesson-types";
 import { canEdit } from "@/modules/authoring/service";
+import { myEnrollment } from "@/modules/learning/queries";
+import { Enroll } from "@/ui/learn/buttons";
 import { ButtonLink, Paragraphs, Tag } from "@/ui/kit";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -28,7 +30,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function CoursePage({ params }: Props) {
   const c = await load(params);
-  const editor = canEdit(await currentUser(), c);
+  const user = await currentUser();
+  const editor = canEdit(user, c);
+  const enrollment = user && (await myEnrollment(user.id, c.id));
   const preview = c.modules.flatMap((m) => m.lessons).find((l) => l.isPreview);
   const url = `${env().APP_URL}/cursos/${c.slug}`;
   const data = {
@@ -57,8 +61,11 @@ export default async function CoursePage({ params }: Props) {
           <div className="rounded-md border border-line bg-panel p-6 lg:sticky lg:top-6">
             <p className="num font-display text-4xl font-bold">{money(c.price, c.currency)}</p>
             {c.price > 0 && <p className="mt-1 text-soft">Pago único</p>}
-            {preview && <ButtonLink className="mt-5 w-full" href={`/cursos/${c.slug}/muestra/${preview.id}`}>Ver clase de muestra</ButtonLink>}
-            <p className="mt-3 text-sm text-soft">Las inscripciones abren pronto.</p>
+            <div className="mt-5">{enrollment?.status === "ACTIVE" ? <ButtonLink className="w-full" href={`/aprender/${c.slug}`}>Continuar el curso</ButtonLink>
+              : editor ? <ButtonLink className="w-full" kind="secondary" href={c.lessonCount ? `/aprender/${c.slug}` : `/instructor/cursos/${c.id}`}>{c.lessonCount ? "Ver como alumno" : "Abrir editor"}</ButtonLink>
+              : c.price > 0 ? <p className="text-soft">Las compras abren pronto.</p>
+              : user ? <Enroll course={c.id} /> : <ButtonLink className="w-full" href={`/ingresar?next=/cursos/${c.slug}`}>Ingresar para inscribirme</ButtonLink>}</div>
+            {preview && enrollment?.status !== "ACTIVE" && <ButtonLink className="mt-3 w-full" kind={c.price > 0 ? "primary" : "secondary"} href={`/cursos/${c.slug}/muestra/${preview.id}`}>Ver clase de muestra</ButtonLink>}
             <dl className="num mt-5 border-t border-line">
               {[["Nivel", levels[c.level]], ["Clases", c.lessonCount], ["Duración", duration(c.durationSec)]].map(([k, v]) => (
                 <div key={k} className="flex justify-between border-b border-line py-2.5 last:border-0 last:pb-0"><dt className="text-soft">{k}</dt><dd className="font-semibold">{v}</dd></div>

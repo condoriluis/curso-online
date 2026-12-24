@@ -58,7 +58,7 @@ export function MobileMenu({ links, signedIn }: { links: { href: string; label: 
     return () => document.removeEventListener("keydown", close);
   }, [open]);
   return (
-    <div className="md:hidden">
+    <div className="lg:hidden">
       <button ref={button} className={icon} aria-expanded={open} aria-controls="menu-movil" aria-label={open ? "Cerrar menú" : "Abrir menú"} onClick={() => setOpen(!open)}>
         {open ? <X aria-hidden className="size-5" /> : <Menu aria-hidden className="size-5" />}
       </button>

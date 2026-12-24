@@ -19,9 +19,10 @@ Cada fase termina con pruebas en verde y algo utilizable.
 |---|---|
 | 0. Base | Hecha |
 | 1. Cuentas | Hecha. Falta probar Google con credenciales reales, y exportar o eliminar la cuenta |
-| 2. Catálogo | Hecha. Las inscripciones aparecen como "abren pronto" hasta las fases 4 y 5 |
+| 2. Catálogo | Hecha. La compra aparece como "abre pronto" hasta la fase 5 |
 | 3. Autoría | Hecha. Video en almacenamiento propio; falta la conversión a varias calidades |
-| 4 a 8 | Pendientes |
+| 4. Aprendizaje | Hecha. Inscripción gratuita o manual; el límite de dispositivos y la marca de agua van en la fase 8 |
+| 5 a 8 | Pendientes |
 
 Las fases 0 a 4 no dependen de la pasarela de pago.
 

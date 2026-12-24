@@ -2,8 +2,8 @@
 
 Plataforma de cursos online con varios instructores y panel de administración.
 
-**Funciona hoy:** inicio, catálogo con búsqueda y filtros, fichas, clases de muestra, perfiles de instructor, cuentas con verificación en dos pasos, solicitudes para enseñar y administración de usuarios, solicitudes, cursos destacados, categorías y auditoría.
-**Falta:** área de estudio, pagos, foro y recompensas. Consulta el [plan](docs/specs/04-plan.md).
+**Funciona hoy:** inicio, catálogo con búsqueda y filtros, fichas, clases de muestra, perfiles de instructor, autoría de cursos con video y revisión, área de estudio con avance, cuestionarios, notas, preguntas y certificados verificables, avisos, cuentas con verificación en dos pasos, solicitudes para enseñar y administración de usuarios, solicitudes, cursos destacados, categorías y auditoría.
+**Falta:** pagos, foro y recompensas. Consulta el [plan](docs/specs/04-plan.md).
 
 ## Empezar en tu computadora
 Necesitas Node.js 22.12 o superior y PostgreSQL 16 o superior. MySQL no sirve para este proyecto.

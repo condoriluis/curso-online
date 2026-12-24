@@ -1,41 +1,12 @@
 "use server";
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { env } from "@/env";
-import { currentUser, type CurrentUser } from "@/modules/auth/session";
 import { db } from "@/modules/db";
-import { sendMail, type Mail } from "@/modules/mail";
+import { sendMails } from "@/modules/notices";
+import { run, type Result } from "@/modules/run";
 import { remove } from "@/modules/storage/files";
 import * as S from "./schemas";
 import * as service from "./service";
-
-export type Result<T = unknown> = { ok: true; data: T } | { ok: false; message: string; field?: string };
-
-/** Valida, ejecuta y traduce errores. No redirige: perder la sesión no debe borrar lo escrito. */
-async function run<I extends z.ZodType, T>(schema: I, input: unknown, work: (user: CurrentUser, data: z.output<I>) => Promise<T>): Promise<Result<T>> {
-  const user = await currentUser();
-  if (!user) return { ok: false, message: "Tu sesión terminó. Ingresa en otra pestaña y vuelve a guardar." };
-  const parsed = schema.safeParse(input);
-  if (!parsed.success) {
-    const issue = parsed.error.issues[0]!;
-    return { ok: false, message: issue.message, field: issue.path.join(".") || undefined };
-  }
-  try {
-    const data = await work(user, parsed.data);
-    revalidatePath("/", "layout");
-    return { ok: true, data };
-  } catch (e) {
-    if (e instanceof service.RuleError) return { ok: false, message: e.message, field: e.field };
-    console.error("Falló una acción del editor", e);
-    return { ok: false, message: "No pudimos guardar el cambio. Vuelve a intentarlo." };
-  }
-}
-
-/** El cambio ya está guardado: un fallo del correo se registra, pero no lo deshace. */
-async function notify(mails: Mail[]) {
-  const results = await Promise.allSettled(mails.map(sendMail));
-  for (const r of results) if (r.status === "rejected") console.error("No se pudo enviar un aviso", r.reason);
-}
 
 const { id } = S;
 export const createCourse = async (input: unknown) => run(S.newCourse, input, (u, d) => service.createCourse(db, u, d));
@@ -60,7 +31,7 @@ export const duplicateCourse = async (course: string) => run(id, course, (u, x) 
 export const inviteInstructor = async (course: string, input: unknown) =>
   run(z.object({ course: id, d: S.invitation }), { course, d: input }, async (u, x) => {
     const r = await service.invite(db, u, x.course, x.d);
-    await notify([{ to: r.email, subject: "Te invitaron a un curso", text: `${u.name} te invitó a enseñar en “${r.title}” con ${x.d.sharePct} % del reparto. Acepta o rechaza desde tu panel.`, url: `${env().APP_URL}/instructor`, action: "Ver invitación" }]);
+    await sendMails([{ to: r.email, subject: "Te invitaron a un curso", text: `${u.name} te invitó a enseñar en “${r.title}” con ${x.d.sharePct} % del reparto. Acepta o rechaza desde tu panel.`, url: `${env().APP_URL}/instructor`, action: "Ver invitación" }]);
   }).then(strip);
 export const respondInvitation = async (invitation: string, accept: boolean) => run(z.object({ invitation: id, accept: z.boolean() }), { invitation, accept }, (u, x) => service.respond(db, u, x.invitation, x.accept));
 export const cancelInvitation = async (course: string, invitation: string) => run(z.object({ course: id, invitation: id }), { course, invitation }, (u, x) => service.cancelInvitation(db, u, x.course, x.invitation));
@@ -70,7 +41,7 @@ export const decideReview = async (input: unknown) =>
   run(S.decision, input, async (u, d) => {
     const r = await service.decide(db, u, d);
     const what = r.isChange ? "los cambios de" : "el curso";
-    await notify(r.emails.map((to) => ({
+    await sendMails(r.emails.map((to) => ({
       to,
       subject: d.approve ? `Aprobamos ${what} “${r.title}”` : `Hay correcciones para “${r.title}”`,
       text: `${d.approve ? (r.isChange ? "Los cambios ya se ven en el sitio." : "Tu curso ya está publicado.") : "Revisa los comentarios y vuelve a enviarlo cuando esté listo."}${d.comments ? ` Comentarios: ${d.comments}` : ""}`,

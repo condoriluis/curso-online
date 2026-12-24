@@ -57,3 +57,7 @@ Cualquier otra transición es un error y no cambia nada.
 - **Reembolso con saldo ya retirado:** el saldo queda negativo y se compensa con ventas futuras.
 - **Instructor suspendido:** sus cursos dejan de venderse; los alumnos conservan el acceso.
 - **Quiz sin intentos:** el instructor puede conceder uno adicional.
+- **Envíos simultáneos:** nunca superan el límite de intentos ni emiten dos certificados.
+- **Avance:** cuenta las clases obligatorias visibles; si no hay ninguna obligatoria, cuentan todas. Un cuestionario solo se completa al aprobarlo.
+- **Acceso retirado:** corta clases, videos, archivos y subtítulos al momento; conserva el avance. La persona no puede volver a inscribirse sola.
+- **Certificado:** conserva el nombre y el título del día en que se emitió. Si lo pendiente deja de exigirse, el alumno lo solicita.

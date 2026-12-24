@@ -2,6 +2,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { canTeach, isAdmin } from "@/modules/auth/policy";
 import { currentUser } from "@/modules/auth/session";
+import { Bell } from "lucide-react";
+import { unreadNotices } from "@/modules/learning/queries";
 import { ButtonLink } from "./kit";
 import { MobileMenu, SideNav, SignOut, ThemeButton } from "./header-client";
 
@@ -16,16 +18,17 @@ export function Logo() {
 
 export async function Header() {
   const user = await currentUser();
-  const nav = [{ href: "/cursos", label: "Cursos" }, { href: "/ensenar", label: "Enseñar" }];
+  const nav = [{ href: "/cursos", label: "Cursos" }, ...(canTeach(user) ? [] : [{ href: "/ensenar", label: "Enseñar" }])];
+  const unread = user ? await unreadNotices(user.id) : 0;
   const own = user
-    ? [...(isAdmin(user) ? [{ href: "/admin", label: "Administrar" }] : []), ...(canTeach(user) ? [{ href: "/instructor", label: "Panel de instructor" }] : []), { href: "/cuenta", label: "Mi cuenta" }]
+    ? [...(isAdmin(user) ? [{ href: "/admin", label: "Administrar" }] : []), ...(canTeach(user) ? [{ href: "/instructor", label: "Panel de instructor" }] : []), { href: "/aprender", label: "Mi aprendizaje" }, { href: "/cuenta", label: "Mi cuenta" }]
     : [{ href: "/ingresar", label: "Ingresar" }, { href: "/registro", label: "Crear cuenta" }];
   const item = "px-3 py-2.5 font-medium hover:text-action";
   return (
     <header className="relative border-b border-line bg-panel">
       <div className="wrap flex h-17 items-center gap-2">
         <Logo />
-        <nav aria-label="Principal" className="ml-6 hidden flex-1 items-center md:flex">
+        <nav aria-label="Principal" className="ml-6 hidden flex-1 items-center lg:flex">
           {nav.map((l) => <Link key={l.href} href={l.href} className={item}>{l.label}</Link>)}
           <span className="flex-1" />
           {user ? (
@@ -40,7 +43,8 @@ export async function Header() {
             </>
           )}
         </nav>
-        <span className="flex-1 md:hidden" />
+        <span className="flex-1 lg:hidden" />
+        {user && <Link href="/avisos" aria-label={unread ? `Avisos, ${unread} sin leer` : "Avisos"} className="num relative grid size-11 place-items-center rounded-md hover:bg-tint"><Bell aria-hidden className="size-5" />{unread > 0 && <span aria-hidden className="absolute right-0.5 top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-progress px-1 text-xs font-bold text-page">{unread > 99 ? "99+" : unread}</span>}</Link>}
         <ThemeButton />
         <MobileMenu links={[...nav, ...own]} signedIn={Boolean(user)} />
       </div>
@@ -56,6 +60,7 @@ export function Footer() {
         <ul className="flex flex-wrap gap-x-6 gap-y-2 text-soft">
           <li><Link className="hover:text-action" href="/cursos">Cursos</Link></li>
           <li><Link className="hover:text-action" href="/ensenar">Enseñar</Link></li>
+          <li><Link className="hover:text-action" href="/certificados">Verificar certificado</Link></li>
           <li><Link className="hover:text-action" href="/cuenta">Mi cuenta</Link></li>
         </ul>
       </div>

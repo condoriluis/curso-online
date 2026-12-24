@@ -18,7 +18,7 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
   const { course, locked, live } = await editorCourse(id);
   const l = await db.lesson.findFirst({
     where: { id: lessonId, module: { courseId: id } },
-    include: { module: true, video: true, resources: { orderBy: { createdAt: "asc" }, include: { asset: true } }, quiz: { include: { questions: { orderBy: { position: "asc" }, include: { options: { orderBy: { position: "asc" } } } } } } },
+    include: { module: true, video: true, captions: true, resources: { orderBy: { createdAt: "asc" }, include: { asset: true } }, quiz: { include: { questions: { orderBy: { position: "asc" }, include: { options: { orderBy: { position: "asc" } } } } } } },
   });
   if (!l) notFound();
   const preview = `/cursos/${course.slug}/muestra/${l.id}`;
@@ -28,8 +28,11 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
       {locked ? <p>El curso está en revisión. Usa la vista previa para ver la clase.</p> : (
         <>
           {l.type === "VIDEO" && <section><h3 className="mb-4 text-xl">Video</h3>
-            {l.video && <div className="mb-4 space-y-3"><video key={l.video.id} controls preload="metadata" src={`/api/archivos/${l.video.id}`} className="aspect-video w-full rounded-md bg-black" /><div className="flex flex-wrap items-center justify-between gap-3"><p className="num text-soft">{l.video.name}, {duration(l.durationSec)}, {fileSize(l.video.size)}</p><RemoveAsset course={id} id={l.video.id} name={l.video.name} /></div></div>}
-            <Uploader course={id} slot="video" lesson={l.id} label={l.video ? "Cambiar video" : "Subir video"} hint="MP4 con H.264, o WebM. También puedes arrastrarlo aquí." /></section>}
+            {l.video && <div className="mb-4 space-y-3"><video key={l.video.id} controls preload="metadata" src={`/api/archivos/${l.video.id}`} className="aspect-video w-full rounded-md bg-black">{l.captionsId && <track kind="captions" srcLang="es" label="Español" src={`/api/archivos/${l.captionsId}`} />}</video><div className="flex flex-wrap items-center justify-between gap-3"><p className="num text-soft">{l.video.name}, {duration(l.durationSec)}, {fileSize(l.video.size)}</p><RemoveAsset course={id} id={l.video.id} name={l.video.name} /></div></div>}
+            <Uploader course={id} slot="video" lesson={l.id} label={l.video ? "Cambiar video" : "Subir video"} hint="MP4 con H.264, o WebM. También puedes arrastrarlo aquí." />
+            <h4 className="mt-7 font-semibold">Subtítulos</h4><p className="mb-3 text-soft">Ayudan a quien no puede oír el video o lo ve sin sonido.</p>
+            {l.captions && <p className="mb-3 flex flex-wrap items-center justify-between gap-3"><span>{l.captions.name}</span><RemoveAsset course={id} id={l.captions.id} name={l.captions.name} /></p>}
+            <Uploader course={id} slot="captions" lesson={l.id} label={l.captions ? "Cambiar subtítulos" : "Subir subtítulos"} hint="SRT o VTT, en español." /></section>}
           {l.type === "QUIZ" && <section><h3 className="mb-5 text-xl">Preguntas</h3><QuizEditor course={id} lesson={l.id} live={live} initial={{ passPct: String(l.quiz?.passPct ?? 70), maxAttempts: l.quiz?.maxAttempts ? String(l.quiz.maxAttempts) : "", shuffle: l.quiz?.shuffle ?? false, questions: (l.quiz?.questions ?? []).map((q) => ({ key: q.id, text: q.text, explanation: q.explanation, options: q.options.map((o) => ({ key: o.id, text: o.text, isCorrect: o.isCorrect })) })) }} /></section>}
           <section><h3 className="mb-5 text-xl">Datos de la clase</h3><LessonForm course={id} lesson={l.id} type={l.type} live={live} initial={{ title: l.title, content: l.content, minutes: String(Math.round(l.durationSec / 60)), isPreview: l.isPreview, isRequired: l.isRequired, isVisible: l.isVisible }} /></section>
           <section><h3 className="text-xl">Archivos para descargar</h3><p className="mb-4 mt-1 text-soft">{l.type === "FILE" ? "Esta clase necesita al menos uno." : "Opcionales: código, plantillas o lecturas."}</p>

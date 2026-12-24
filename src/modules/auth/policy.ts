@@ -23,12 +23,20 @@ export function canViewCourse(a: Actor | null, course: CourseRef) {
 export const canApplyAsInstructor = (a: Actor | null, hasPending: boolean) =>
   isActive(a) && !a.isInstructor && !hasPending;
 
-type AssetUse = { course: CourseRef; isCover: boolean; isTrailer: boolean; lesson: { isPreview: boolean; isVisible: boolean } | null };
+/** "student" estudia con avance propio; "editor" ve el curso sin registrar nada. */
+export function learnerAccess(a: Actor | null, course: CourseRef, enrollment: "ACTIVE" | "REVOKED" | null): "student" | "editor" | null {
+  if (!isActive(a)) return null;
+  if (enrollment === "ACTIVE" && (course.status === "PUBLISHED" || course.status === "ARCHIVED")) return "student";
+  return canUseAdmin(a) || (canTeach(a) && course.instructorIds.includes(a.id)) ? "editor" : null;
+}
 
-/** Portada, avance y muestras son públicos si el curso lo es; el resto exige ser parte del curso. */
+type AssetUse = { course: CourseRef; enrollment: "ACTIVE" | "REVOKED" | null; isCover: boolean; isTrailer: boolean; lesson: { isPreview: boolean; isVisible: boolean } | null };
+
+/** Portada, avance y muestras son públicos si el curso lo es; las clases visibles, de quien está inscrito; el resto, de quien edita. */
 export function canViewAsset(a: Actor | null, x: AssetUse) {
   const open = x.isCover || x.isTrailer || Boolean(x.lesson?.isPreview && x.lesson.isVisible);
   if (open && x.course.status === "PUBLISHED") return true;
+  if (x.lesson?.isVisible && learnerAccess(a, x.course, x.enrollment) === "student") return true;
   return canViewCourse(a, { ...x.course, status: "DRAFT" });
 }
 

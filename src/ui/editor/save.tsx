@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Result } from "@/modules/authoring/actions";
+import type { Result } from "@/modules/run";
 import { buttonClass } from "../kit";
 
 type Status = { state: "idle" | "saving" | "saved" | "error"; at?: string; message?: string; field?: string };

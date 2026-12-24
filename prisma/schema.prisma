@@ -64,6 +64,18 @@ enum InvitationStatus {
   CANCELLED
 }
 
+enum EnrollmentSource {
+  FREE
+  MANUAL
+  PURCHASE
+  SUBSCRIPTION
+}
+
+enum EnrollmentStatus {
+  ACTIVE
+  REVOKED
+}
+
 enum ContentStatus {
   VISIBLE
   HIDDEN
@@ -91,6 +103,19 @@ model User {
   auditLogs    AuditLog[]
   assets       Asset[]
   invitations  CourseInvitation[]
+
+  /// Correos que se pueden desactivar: respuestas y preguntas nuevas
+  emailNotices  Boolean          @default(true)
+  enrollments   Enrollment[]
+  progress      LessonProgress[]
+  watchTime     WatchTime[]
+  attempts      QuizAttempt[]
+  quizGrants    QuizGrant[]
+  notes         Note[]
+  threads       Thread[]
+  replies       Reply[]
+  certificates  Certificate[]
+  notifications Notification[]
 
   @@index([createdAt])
 }
@@ -237,12 +262,15 @@ model Course {
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
 
-  instructors CourseInstructor[]
-  modules     Module[]
-  ratings     Rating[]
-  assets      Asset[]            @relation("courseAssets")
-  reviews     CourseReview[]
-  invitations CourseInvitation[]
+  instructors  CourseInstructor[]
+  modules      Module[]
+  ratings      Rating[]
+  assets       Asset[]            @relation("courseAssets")
+  reviews      CourseReview[]
+  invitations  CourseInvitation[]
+  enrollments  Enrollment[]
+  watchTime    WatchTime[]
+  certificates Certificate[]
 
   @@index([status, publishedAt])
   @@index([categoryId])
@@ -286,8 +314,13 @@ model Lesson {
   position    Int
   videoId     String?          @unique
   video       Asset?           @relation("lessonVideo", fields: [videoId], references: [id], onDelete: SetNull)
+  captionsId  String?          @unique
+  captions    Asset?           @relation("lessonCaptions", fields: [captionsId], references: [id], onDelete: SetNull)
   resources   LessonResource[]
   quiz        Quiz?
+  progress    LessonProgress[]
+  notes       Note[]
+  threads     Thread[]
 
   @@index([moduleId, position])
 }
@@ -304,10 +337,11 @@ model Asset {
   size      BigInt
   createdAt DateTime  @default(now())
 
-  coverOf   Course?         @relation("cover")
-  trailerOf Course?         @relation("trailer")
-  videoOf   Lesson?         @relation("lessonVideo")
-  resource  LessonResource?
+  coverOf    Course?         @relation("cover")
+  trailerOf  Course?         @relation("trailer")
+  videoOf    Lesson?         @relation("lessonVideo")
+  captionsOf Lesson?         @relation("lessonCaptions")
+  resource   LessonResource?
 
   @@index([ownerId])
   @@index([courseId])
@@ -325,14 +359,16 @@ model LessonResource {
 }
 
 model Quiz {
-  id          String     @id @default(cuid())
-  lessonId    String     @unique
-  lesson      Lesson     @relation(fields: [lessonId], references: [id], onDelete: Cascade)
-  passPct     Int        @default(70)
+  id          String        @id @default(cuid())
+  lessonId    String        @unique
+  lesson      Lesson        @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  passPct     Int           @default(70)
   /// Vacío: intentos sin límite
   maxAttempts Int?
-  shuffle     Boolean    @default(false)
+  shuffle     Boolean       @default(false)
   questions   Question[]
+  attempts    QuizAttempt[]
+  grants      QuizGrant[]
 }
 
 model Question {
@@ -417,4 +453,153 @@ model AuditLog {
   createdAt  DateTime @default(now())
 
   @@index([createdAt])
+}
+
+model Enrollment {
+  id             String           @id @default(cuid())
+  userId         String
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId       String
+  course         Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  source         EnrollmentSource
+  status         EnrollmentStatus @default(ACTIVE)
+  /// Última clase abierta, para continuar donde quedó
+  lastLessonId   String?
+  lastActivityAt DateTime         @default(now())
+  completedAt    DateTime?
+  createdAt      DateTime         @default(now())
+
+  @@unique([userId, courseId])
+  @@index([courseId, status, lastActivityAt])
+}
+
+model LessonProgress {
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonId    String
+  lesson      Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  positionSec Int       @default(0)
+  completedAt DateTime?
+  updatedAt   DateTime  @updatedAt
+
+  @@id([userId, lessonId])
+  @@index([lessonId])
+}
+
+/// Segundos reales de reproducción por día; base del reparto de la suscripción
+model WatchTime {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId  String
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  date      DateTime @db.Date
+  seconds   Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@id([userId, courseId, date])
+  @@index([courseId, date])
+}
+
+model QuizAttempt {
+  id        String   @id @default(cuid())
+  quizId    String
+  quiz      Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scorePct  Int
+  passed    Boolean
+  /// Copia de preguntas y respuestas: el cuestionario puede cambiar después
+  answers   Json
+  createdAt DateTime @default(now())
+
+  @@index([quizId, userId, createdAt])
+}
+
+model QuizGrant {
+  quizId String
+  quiz   Quiz   @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  extra  Int    @default(0)
+
+  @@id([quizId, userId])
+}
+
+model Note {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonId  String
+  lesson    Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  atSec     Int?
+  body      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, lessonId, createdAt])
+}
+
+model Thread {
+  id        String        @id @default(cuid())
+  lessonId  String
+  lesson    Lesson        @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  body      String
+  /// Falso mientras espera a un instructor
+  answered  Boolean       @default(false)
+  resolved  Boolean       @default(false)
+  status    ContentStatus @default(VISIBLE)
+  createdAt DateTime      @default(now())
+  replies   Reply[]
+
+  @@index([lessonId, createdAt])
+  @@index([userId, createdAt])
+}
+
+model Reply {
+  id           String        @id @default(cuid())
+  threadId     String
+  thread       Thread        @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  body         String
+  isInstructor Boolean       @default(false)
+  status       ContentStatus @default(VISIBLE)
+  createdAt    DateTime      @default(now())
+
+  @@index([threadId, createdAt])
+  @@index([userId, createdAt])
+}
+
+model Certificate {
+  id          String    @id @default(cuid())
+  code        String    @unique
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId    String
+  course      Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  /// Datos copiados al emitir: no cambian con el curso ni con la cuenta
+  studentName String
+  courseTitle String
+  instructors String
+  durationSec Int
+  issuedAt    DateTime  @default(now())
+  revokedAt   DateTime?
+
+  @@unique([userId, courseId])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  body      String    @default("")
+  href      String
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
 }

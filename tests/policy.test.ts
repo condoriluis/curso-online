@@ -24,12 +24,19 @@ describe("permisos", () => {
   });
   it("un archivo de pago solo lo ven quienes editan el curso", () => {
     const course = { status: "PUBLISHED", instructorIds: ["a"] };
-    const none = { course, isCover: false, isTrailer: false, lesson: { isPreview: false, isVisible: true } };
+    const none = { course, enrollment: null, isCover: false, isTrailer: false, lesson: { isPreview: false, isVisible: true } };
     expect(canViewAsset(null, none)).toBe(false);
     expect(canViewAsset(actor(), none)).toBe(false);
     expect(canViewAsset(actor({ isInstructor: true }), none)).toBe(true);
     expect(canViewAsset(actor({ id: "b", isInstructor: true }), none)).toBe(false);
     expect(canViewAsset(admin, none)).toBe(true);
+    const student = { ...none, enrollment: "ACTIVE" as const };
+    expect(canViewAsset(actor(), student)).toBe(true);
+    expect(canViewAsset(actor({ status: "SUSPENDED" }), student)).toBe(false);
+    expect(canViewAsset(actor(), { ...student, enrollment: "REVOKED" })).toBe(false);
+    expect(canViewAsset(actor(), { ...student, lesson: { isPreview: false, isVisible: false } })).toBe(false);
+    expect(canViewAsset(actor(), { ...student, course: { ...course, status: "ARCHIVED" } })).toBe(true);
+    expect(canViewAsset(actor(), { ...student, course: { ...course, status: "DRAFT" } })).toBe(false);
     expect(canViewAsset(null, { ...none, lesson: { isPreview: true, isVisible: true } })).toBe(true);
     expect(canViewAsset(null, { ...none, lesson: { isPreview: true, isVisible: false } })).toBe(false);
     expect(canViewAsset(null, { ...none, isCover: true })).toBe(true);

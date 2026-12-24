@@ -1,9 +1,11 @@
 import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import sharp from "sharp";
 import { env } from "@/env";
 import { currentUser } from "@/modules/auth/session";
 import { attachAsset, canEdit, RuleError, type Slot } from "@/modules/authoring/service";
 import { db } from "@/modules/db";
+import { toVtt } from "@/modules/storage/captions";
 import { append, checkType, FileError, finish, partialSize, pendingBytes, readHead, remove } from "@/modules/storage/files";
 
 const MB = 1024 ** 2;
@@ -11,7 +13,7 @@ const MB = 1024 ** 2;
 function readSlot(q: URLSearchParams): Slot {
   const kind = q.get("tipo"), lessonId = q.get("clase") ?? "";
   if (kind === "cover" || kind === "trailer") return { kind };
-  if (kind === "resource" && lessonId) return { kind, lessonId };
+  if ((kind === "resource" || kind === "captions") && lessonId) return { kind, lessonId };
   if (kind === "video" && lessonId) return { kind, lessonId, durationSec: Math.min(60_000, Math.max(0, Math.round(Number(q.get("duracion"))) || 0)) };
   throw new FileError("Pedido no válido.");
 }
@@ -50,8 +52,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     // La respuesta final pudo perderse en el camino: repetir la última parte no duplica nada.
     if (await db.asset.count({ where: { id: assetId } })) return Response.json({ done: true });
 
-    const kind = slot.kind === "cover" ? "IMAGE" : slot.kind === "resource" ? "FILE" : "VIDEO";
-    const limit = { IMAGE: 10, FILE: 100, VIDEO: env().MAX_VIDEO_MB }[kind];
+    const kind = slot.kind === "cover" ? "IMAGE" : slot.kind === "resource" || slot.kind === "captions" ? "FILE" : "VIDEO";
+    const limit = slot.kind === "captions" ? 2 : { IMAGE: 10, FILE: 100, VIDEO: env().MAX_VIDEO_MB }[kind];
     if (total > limit * MB) return reply(`El archivo supera el límite de ${limit} MB.`, 413);
     const used = await db.asset.aggregate({ where: { ownerId: user.id }, _sum: { size: true } });
     if (Number(used._sum.size ?? 0) + (await pendingBytes(owner, assetId)) + total > env().INSTRUCTOR_QUOTA_GB * 1024 ** 3) return reply("Este archivo no cabe en tu espacio. Elimina videos o materiales que ya no uses.", 413);
@@ -68,7 +70,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     // Volver a codificar reduce el peso y elimina ubicación y otros datos ocultos de la foto.
     const cover = (file: string) => sharp(file, { limitInputPixels: 50_000_000 }).rotate().resize(1280, 800, { fit: "cover", withoutEnlargement: true }).webp({ quality: 82 }).toBuffer()
       .catch(() => { throw new FileError("No pudimos leer la imagen. Prueba con otra."); });
-    const finalSize = await finish(assetId, kind === "IMAGE" ? cover : undefined);
+    const finalSize = await finish(assetId, kind === "IMAGE" ? cover : slot.kind === "captions" ? async (file) => toVtt(await readFile(file)) : undefined);
+    if (slot.kind === "captions") mime = "text/vtt; charset=utf-8";
     if (kind === "IMAGE") mime = "image/webp";
     const old = await attachAsset(db, user, courseId, slot, { id: assetId, name, mime, size: finalSize });
     discard = false;

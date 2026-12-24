@@ -3,6 +3,9 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   poweredByHeader: false,
   typedRoutes: false,
+  // pdfkit lee sus propios archivos del disco.
+  serverExternalPackages: ["pdfkit"],
+  outputFileTracingIncludes: { "/certificados/[codigo]/pdf": ["./node_modules/@fontsource/**/*.woff"] },
   async headers() {
     return [
       {

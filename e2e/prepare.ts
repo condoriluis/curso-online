@@ -10,9 +10,12 @@ await client.end();
 execFileSync("npx", ["prisma", "migrate", "deploy"], { stdio: "inherit" });
 execFileSync("npx", ["tsx", "prisma/seed.ts"], { stdio: "inherit", env: { ...process.env, NODE_ENV: "development" } });
 
-// Segunda persona administradora: las pruebas corren en paralelo y cada una activa sus dos pasos.
+// Cuentas propias para las pruebas que corren en paralelo.
 const { db } = await import("../src/modules/db");
 const { hashPassword } = await import("better-auth/crypto");
-const user = await db.user.create({ data: { name: "Vera Paz", email: "revision@example.com", emailVerified: true, role: "ADMIN" } });
-await db.account.create({ data: { userId: user.id, accountId: user.id, providerId: "credential", password: await hashPassword("curso-demo-2026") } });
+const people = [["Vera Paz", "revision@example.com", "ADMIN"], ["Hugo Lino", "accesos@example.com", "ADMIN"], ["Elena Șerban Őri", "elena@example.com", "USER"], ["Bruno Gil", "bruno@example.com", "USER"]] as const;
+for (const [name, email, role] of people) {
+  const user = await db.user.create({ data: { name, email, emailVerified: true, role } });
+  await db.account.create({ data: { userId: user.id, accountId: user.id, providerId: "credential", password: await hashPassword("curso-demo-2026") } });
+}
 await db.$disconnect();

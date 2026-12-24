@@ -35,11 +35,12 @@ La suma de `sharePct` de un curso es siempre 100. Hay un solo titular por curso.
 | WatchTime | userId, courseId, date, seconds (único por usuario, curso y día) |
 | Quiz | lessonId (único), passPct, maxAttempts, shuffle |
 | Question, Option | quizId, text, type, position / questionId, text, isCorrect |
-| QuizAttempt | quizId, userId, answers, scorePct, passed, submittedAt |
+| QuizAttempt | quizId, userId, answers (copia de preguntas y respuestas), scorePct, passed, submittedAt |
+| QuizGrant | quizId, userId: intento extra concedido por quien enseña |
 | Note | userId, lessonId, atSec, body |
 | Thread, Reply | lessonId, userId, title, body, resolved / threadId, userId, body, isInstructor |
 | Rating | userId + courseId (único), stars, comment, status |
-| Certificate | userId + courseId (único), code (único), studentName, courseTitle, issuedAt, revokedAt |
+| Certificate | userId + courseId (único), code (único), studentName, courseTitle, instructors, durationSec, issuedAt, revokedAt |
 
 ## Ventas
 | Tabla | Campos principales |
