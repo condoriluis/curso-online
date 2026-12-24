@@ -94,12 +94,12 @@ App móvil nativa, clases en vivo y varios idiomas.
 ## Decisiones del dueño
 | # | Decisión | Valor propuesto |
 |---|---|---|
-| 1 | Moneda y medio de cobro | USD; pasarela según el país, más transferencia o QR con comprobante |
+| 1 | Moneda y medio de cobro | **Decidida:** Bolivia, en bolivianos (BOB). QR o transferencia con comprobante; pasarela local cuando haya contrato |
 | 2 | Modelo de venta | Suscripción y compra individual |
 | 3 | Comisión de la plataforma | 30 %, ajustable por instructor |
 | 4 | Plazo de reembolso | 7 días, si vio menos del 20 % del curso; prevalece la ley aplicable |
 | 5 | Recompensa por recomendar | 20 % del primer pago |
-| 6 | Retiro mínimo | 50 USD, revisión manual |
+| 6 | Retiro mínimo | 350 BOB, revisión manual |
 | 7 | Plazo de gracia por cobro fallido | 3 días |
 | 8 | Video | Almacenamiento propio y privado; Cloudflare Stream como opción al crecer |
 | 9 | Nombre, logo y dominio | Provisional: "Curso Online" |

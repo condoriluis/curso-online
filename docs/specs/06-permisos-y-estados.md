@@ -36,7 +36,7 @@ Se concede si se cumple alguna condición:
 | Curso | borrador → en revisión → publicado o devuelto; en revisión → borrador si se retira; devuelto → en revisión; publicado → archivado → publicado |
 | Pedido | pendiente → pagado, vencido o cancelado; pagado → reembolsado |
 | Pago manual | esperando comprobante → en revisión → aprobado o rechazado; rechazado → en revisión |
-| Suscripción | pendiente → activa; activa → en gracia → activa o vencida; activa → cancelada al final → vencida |
+| Suscripción | activa → en gracia → activa o terminada; activa → cancelada → terminada en su fecha; pagar otro período la reactiva |
 | Retiro | solicitado → aprobado → pagado; solicitado → rechazado |
 | Solicitud de instructor | enviada → aprobada o rechazada |
 | Recompensa | pendiente → disponible o anulada |
@@ -54,6 +54,11 @@ Cualquier otra transición es un error y no cambia nada.
 - **Pago recibido de un pedido vencido:** se acredita y se concede el acceso.
 - **Monto o moneda distintos:** no se concede acceso; pasa a revisión manual.
 - **Cupón agotado durante el checkout:** se recalcula y se pide confirmar el nuevo total.
+- **Reembolso de un curso:** se hace por compra, no por pedido entero. El acceso pasa a depender de la suscripción y el avance se conserva.
+- **Reembolso de una suscripción:** solo el período más reciente; el acceso termina al momento.
+- **Renovar antes de vencer:** el período nuevo empieza donde termina el actual.
+- **Comprobante repetido:** el mismo archivo o número de operación en otro pedido se señala a quien revisa.
+- **Comprobante en revisión:** el pedido no vence ni se cancela mientras tanto.
 - **Reembolso con saldo ya retirado:** el saldo queda negativo y se compensa con ventas futuras.
 - **Instructor suspendido:** sus cursos dejan de venderse; los alumnos conservan el acceso.
 - **Quiz sin intentos:** el instructor puede conceder uno adicional.

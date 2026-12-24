@@ -19,6 +19,9 @@ const schema = z
     MAX_VIDEO_MB: z.coerce.number().int().positive().default(2048),
     /** Espacio total que puede ocupar cada instructor. */
     INSTRUCTOR_QUOTA_GB: z.coerce.number().positive().default(50),
+    /** Clave compartida con el adaptador de la pasarela. Sin ella, la ruta de avisos no existe. */
+    PAYMENT_WEBHOOK_SECRET: optional.refine((v) => !v || v.length >= 32, "usa 32 caracteres o más"),
+    PAYMENT_PROVIDER: z.string().regex(/^[a-z0-9-]{2,30}$/).refine((v) => v !== "manual").default("pasarela"),
     CLIENT_IP_HEADER: z.string().default("x-forwarded-for"),
   })
   .refine((e) => e.NODE_ENV !== "production" || e.SMTP_URL || e.MAIL_DIR, {

@@ -5,7 +5,7 @@ import { PanelLayout } from "@/ui/shell";
 
 export const metadata: Metadata = { title: { default: "Administrar", template: "%s | Administrar" }, robots: { index: false } };
 
-const links = [["/admin", "Resumen"], ["/admin/usuarios", "Usuarios"], ["/admin/instructores", "Solicitudes"], ["/admin/cursos", "Cursos"], ["/admin/categorias", "Categorías"], ["/admin/auditoria", "Auditoría"]].map(([href, label]) => ({ href: href!, label: label! }));
+const links = [["/admin", "Resumen"], ["/admin/usuarios", "Usuarios"], ["/admin/instructores", "Solicitudes"], ["/admin/cursos", "Cursos"], ["/admin/pedidos", "Pedidos"], ["/admin/suscripciones", "Suscripciones"], ["/admin/cupones", "Cupones"], ["/admin/ajustes", "Cobros"], ["/admin/categorias", "Categorías"], ["/admin/auditoria", "Auditoría"]].map(([href, label]) => ({ href: href!, label: label! }));
 
 export default async function Layout({ children }: { children: ReactNode }) {
   // Cada página repite la comprobación: el diseño no se vuelve a ejecutar al navegar.

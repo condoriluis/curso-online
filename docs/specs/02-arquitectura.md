@@ -39,11 +39,22 @@ Las páginas no consultan la base directamente: llaman a `modules`, donde se com
 Detalle en [05-datos](05-datos.md).
 
 ## Pagos
-Interfaz única `PaymentProvider` (crear cobro, crear y cancelar suscripción, verificar webhook, consultar estado, reembolsar), con un adaptador por pasarela. Se incluye transferencia o QR con comprobante validado por un administrador.
+Se cobra en bolivianos por QR o transferencia. Quien compra envía el comprobante y un administrador lo aprueba tras verlo en su banco. No hay cobros automáticos: la suscripción se paga por período.
 
-Webhook: verificar firma → registrar evento único → comprobar monto y moneda → en una transacción, marcar pagado, inscribir y asentar ganancias. Repetir el mismo evento no tiene efecto.
+**Pasarela.** Las bolivianas entregan su documentación y claves con el contrato de comercio, así que no se incluye ninguna sin poder probarla. El punto de conexión ya existe: `POST /api/pagos/webhook`, activo solo si se define `PAYMENT_WEBHOOK_SECRET`.
 
-El acceso a una lección se decide en una sola función: muestra gratuita, compra vigente o suscripción activa con el curso incluido. Las renovaciones automáticas exigen una pasarela que las admita; con QR o transferencia, el alumno paga cada período.
+| Parte | Contenido |
+|---|---|
+| Cuerpo | `{"eventId","number","amount","currency","reference"}`; `number` es el pedido y `amount` va en centavos |
+| `x-fecha` | Segundos desde 1970; se rechaza con más de 5 minutos de diferencia |
+| `x-firma` | HMAC-SHA256 en hexadecimal de `x-fecha` + `.` + cuerpo |
+| Respuesta | `paid`, `duplicate`, `already-paid`, `mismatch` o `unknown-order` |
+
+El adaptador de cada pasarela verifica su firma, traduce su aviso a este formato y lo reenvía. Aprobar un comprobante y recibir un aviso terminan en la misma función: marcar pagado, dar acceso y asentar ganancias en una sola transacción. Repetir un aviso no tiene efecto; un monto o moneda distintos no dan acceso y avisan a administración.
+
+El reembolso del dinero se hace desde el banco; la plataforma registra la referencia, retira el acceso y revierte la ganancia.
+
+El acceso a una lección se decide en una sola función: muestra gratuita, compra vigente o suscripción activa con el curso incluido. La vigencia de la suscripción se deduce de sus fechas, sin depender de un trabajo programado.
 
 ## Seguridad
 - Permiso comprobado en el servidor en cada lectura y escritura, incluida la propiedad del curso.
@@ -67,8 +78,8 @@ El acceso a una lección se decide en una sola función: muestra gratuita, compr
 | Trabajo | Frecuencia |
 |---|---|
 | Enviar correos y avisos, con reintentos | Al encolarse |
-| Conciliar pagos pendientes con la pasarela | Cada 15 minutos |
-| Vencer suscripciones y plazos de gracia | Cada hora |
+| Vencer pedidos y recordar renovaciones (`npm run jobs`) | Cada hora |
+| Conciliar pagos pendientes, cuando haya pasarela | Cada 15 minutos |
 | Liberar saldos tras el plazo de reembolso | Diario |
 | Repartir la suscripción entre instructores | Mensual |
 | Borrar subidas abandonadas y sesiones vencidas | Diario |

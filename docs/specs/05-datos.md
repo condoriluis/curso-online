@@ -43,26 +43,29 @@ La suma de `sharePct` de un curso es siempre 100. Hay un solo titular por curso.
 | Certificate | userId + courseId (único), code (único), studentName, courseTitle, instructors, durationSec, issuedAt, revokedAt |
 
 ## Ventas
+Montos enteros en centavos.
+
 | Tabla | Campos principales |
 |---|---|
-| Plan | name, interval, price, currency, active |
-| Subscription | userId, planId, status, currentPeriodEnd, cancelAtPeriodEnd, provider, providerRef |
-| SubscriptionPeriod | subscriptionId, start, end, paymentId |
+| Plan | name, description, months, price, currency, active |
+| Subscription | userId (único), planId, currentPeriodEnd, cancelledAt, remindedFor, endedFor |
+| SubscriptionPeriod | subscriptionId, orderItemId (único), start, end, refundedAt |
 | CartItem | userId + courseId (único) |
-| Order | userId, number (único), status, subtotal, discount, total, currency, couponId |
-| OrderItem | orderId, courseId o planId, title, price, commissionPct, repartos copiados |
-| Payment | orderId, provider, providerRef (único por proveedor), status, amount, receiptAssetId |
-| PaymentEvent | provider + eventId (único), type, payload, processedAt |
-| Refund | paymentId, amount, reason, status, approvedBy |
-| Coupon | code (único), type, value, startsAt, endsAt, maxUses, perUser, courseIds |
-| CouponRedemption | couponId, userId, orderId |
+| Order | number (único), userId, status, subtotal, discount, total, currency, couponCode, billingName, billingTaxId, expiresAt, paidAt |
+| OrderItem | orderId, courseId o planId, title, price, discount, months, commissionPct, shares (reparto copiado), refundedAt |
+| Payment | orderId, provider + providerRef (único), status, amount, reference, receiptId, comments, reviewedBy |
+| PaymentEvent | provider + eventId (único), result, payload |
+| Refund | itemId, amount, reason, status, comments, processedBy |
+| Coupon | code (único), type, value, startsAt, endsAt, maxUses, perUser, courseIds, forPlans, active |
+| CouponRedemption | orderId (único), couponId, userId |
+| Upload | ownerId, kind (comprobante o QR), mime, size, hash |
 
-Los impuestos y la factura electrónica dependen del país y se especifican cuando se confirme la decisión 1.
+La base impide un total que no cuadre, dos comprobantes en revisión, dos reembolsos de una compra y cambiar o borrar un asiento. Se guardan el nombre y el NIT para la factura, pero no se emite: la facturación electrónica depende de la modalidad que asigne Impuestos Nacionales.
 
 ## Ganancias y recompensas
 | Tabla | Campos principales |
 |---|---|
-| LedgerEntry | userId, type (SALE, SUBSCRIPTION, REFERRAL, REFUND, PAYOUT, ADJUSTMENT), amount con signo, currency, availableAt, sourceId |
+| LedgerEntry | userId, type (hoy SALE y REFUND; después SUBSCRIPTION, REFERRAL, PAYOUT y ADJUSTMENT), amount con signo, currency, availableAt, itemId |
 | Payout | userId, amount, status, reference, processedBy |
 | Referral | referrerId, referredId (único), orderId, status |
 

@@ -3,12 +3,13 @@ import { audit } from "@/modules/audit";
 import { canUseAdmin, isActive, learnerAccess, type Actor } from "@/modules/auth/policy";
 import { canEdit, RuleError } from "@/modules/authoring/service";
 import { addNotice } from "@/modules/notices";
+import { enrollmentOf, hasSubscription } from "./access";
 import { attemptsLeft, creditSeconds, grade, newCode, progressOf, type GradedQuestion } from "./rules";
 
 type Tx = Prisma.TransactionClient;
 const NO_ACCESS = "No tienes acceso a esta clase.";
 
-const courseRef = { id: true, slug: true, title: true, status: true, instructors: { select: { userId: true, isOwner: true } } } satisfies Prisma.CourseSelect;
+const courseRef = { id: true, slug: true, title: true, status: true, inSubscription: true, instructors: { select: { userId: true, isOwner: true } } } satisfies Prisma.CourseSelect;
 const findLesson = (tx: Tx, id: string) => tx.lesson.findUnique({ where: { id }, include: { module: { select: { course: { select: courseRef } } } } });
 type Found = NonNullable<Awaited<ReturnType<typeof findLesson>>>;
 
@@ -19,13 +20,14 @@ async function asStudent<T>(db: PrismaClient, actor: Actor, lessonId: string, wo
     if (!lesson?.isVisible) throw new RuleError("Esa clase ya no está disponible.");
     const course = lesson.module.course;
     await tx.$queryRaw`SELECT 1 FROM "Enrollment" WHERE "userId" = ${actor.id} AND "courseId" = ${course.id} FOR UPDATE`;
-    const enrollment = await tx.enrollment.findUnique({ where: { userId_courseId: { userId: actor.id, courseId: course.id } } });
-    if (!enrollment || learnerAccess(actor, { status: course.status, instructorIds: course.instructors.map((i) => i.userId) }, enrollment.status) !== "student") throw new RuleError(NO_ACCESS);
+    const { enrollment, standing } = await enrollmentOf(tx, actor.id, course);
+    if (!enrollment || learnerAccess(actor, { status: course.status, instructorIds: course.instructors.map((i) => i.userId) }, standing) !== "student") throw new RuleError(NO_ACCESS);
     return work(tx, lesson, enrollment);
   });
 }
 
 /* Inscripción */
+/** Sin pago: el curso es gratuito o lo incluye la suscripción vigente. */
 export async function enrollFree(db: PrismaClient, actor: Actor, courseId: string) {
   if (!isActive(actor)) throw new RuleError("Tu cuenta no está activa.");
   return db.$transaction(async (tx) => {
@@ -34,10 +36,12 @@ export async function enrollFree(db: PrismaClient, actor: Actor, courseId: strin
     if (course.instructors.some((i) => i.userId === actor.id)) throw new RuleError("Enseñas este curso: ya puedes ver todas sus clases.");
     const existing = await tx.enrollment.findUnique({ where: { userId_courseId: { userId: actor.id, courseId } } });
     if (existing?.status === "REVOKED") throw new RuleError("Se retiró tu acceso a este curso. Escribe a la administración para recuperarlo.");
-    if (!existing) {
-      if (course.price !== 0) throw new RuleError("Este curso es de pago.");
+    if (!existing || existing.source === "SUBSCRIPTION") {
+      const source = course.price === 0 ? "FREE" : course.inSubscription && (await hasSubscription(tx, actor.id)) ? "SUBSCRIPTION" : null;
+      if (!source) throw new RuleError("Este curso es de pago.");
       // Dos clics a la vez no fallan ni crean dos inscripciones.
-      await tx.enrollment.createMany({ data: { userId: actor.id, courseId, source: "FREE" }, skipDuplicates: true });
+      await tx.enrollment.createMany({ data: { userId: actor.id, courseId, source }, skipDuplicates: true });
+      if (source === "FREE") await tx.enrollment.updateMany({ where: { userId: actor.id, courseId, source: "SUBSCRIPTION" }, data: { source } });
     }
     return course.slug;
   });
@@ -52,7 +56,7 @@ export async function enrollManually(db: PrismaClient, admin: Actor, userId: str
     if (course.instructors.some((i) => i.userId === userId)) throw new RuleError("Esa persona enseña el curso y ya puede verlo.", "courseId");
     const key = { userId_courseId: { userId, courseId } };
     const existing = await tx.enrollment.findUnique({ where: key });
-    if (existing?.status === "ACTIVE") throw new RuleError("Ya está inscrita en ese curso.", "courseId");
+    if (existing?.status === "ACTIVE" && existing.source !== "SUBSCRIPTION") throw new RuleError("Ya está inscrita en ese curso.", "courseId");
     await tx.enrollment.upsert({ where: key, create: { userId, courseId, source: "MANUAL" }, update: { status: "ACTIVE", source: "MANUAL" } });
     await addNotice(tx, [userId], { title: `Ya tienes acceso a “${course.title}”`, href: `/aprender/${course.slug}` });
     await audit(tx, { actorId: admin.id, action: "enrollment.grant", targetType: "User", targetId: userId, detail: { name: user.name, course: course.title } });
@@ -202,8 +206,8 @@ async function forumAccess(tx: Tx, actor: Actor, lessonId: string) {
   const lesson = await findLesson(tx, lessonId);
   if (!lesson) throw new RuleError("Esa clase ya no está disponible.");
   const course = lesson.module.course;
-  const enrollment = await tx.enrollment.findUnique({ where: { userId_courseId: { userId: actor.id, courseId: course.id } } });
-  const access = learnerAccess(actor, { status: course.status, instructorIds: course.instructors.map((i) => i.userId) }, enrollment?.status ?? null);
+  const { standing } = await enrollmentOf(tx, actor.id, course);
+  const access = learnerAccess(actor, { status: course.status, instructorIds: course.instructors.map((i) => i.userId) }, standing);
   const teaches = canEdit(actor, course);
   if (!access || (!teaches && !lesson.isVisible)) throw new RuleError(NO_ACCESS);
   return { lesson, course, teaches };
@@ -284,8 +288,8 @@ export async function saveRating(db: PrismaClient, actor: Actor, courseId: strin
   await db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT 1 FROM "Course" WHERE "id" = ${courseId} FOR UPDATE`;
     const course = await tx.course.findUnique({ where: { id: courseId }, select: courseRef });
-    const enrollment = await tx.enrollment.findUnique({ where: { userId_courseId: { userId: actor.id, courseId } } });
-    if (!course || enrollment?.status !== "ACTIVE" || !isActive(actor)) throw new RuleError("Solo puedes reseñar un curso en el que estás.");
+    const standing = course && (await enrollmentOf(tx, actor.id, course)).standing;
+    if (!course || standing !== "ACTIVE" || !isActive(actor)) throw new RuleError("Solo puedes reseñar un curso en el que estás.");
     if (actor.role === "ADMIN" || course.instructors.some((i) => i.userId === actor.id)) throw new RuleError("No puedes reseñar este curso.");
     const key = { userId_courseId: { userId: actor.id, courseId } };
     if (input) await tx.rating.upsert({ where: key, create: { userId: actor.id, courseId, ...input }, update: input });

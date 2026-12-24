@@ -105,7 +105,7 @@ model User {
   invitations  CourseInvitation[]
 
   /// Correos que se pueden desactivar: respuestas y preguntas nuevas
-  emailNotices  Boolean          @default(true)
+  emailNotices  Boolean            @default(true)
   enrollments   Enrollment[]
   progress      LessonProgress[]
   watchTime     WatchTime[]
@@ -116,6 +116,12 @@ model User {
   replies       Reply[]
   certificates  Certificate[]
   notifications Notification[]
+  uploads       Upload[]
+  cart          CartItem[]
+  orders        Order[]
+  subscription  Subscription?
+  redemptions   CouponRedemption[]
+  ledger        LedgerEntry[]
 
   @@index([createdAt])
 }
@@ -239,7 +245,7 @@ model Course {
   requirements   String[]
   /// Precio en la unidad mínima de la moneda (centavos)
   price          Int
-  currency       String       @default("USD")
+  currency       String       @default("BOB")
   inSubscription Boolean      @default(true)
   status         CourseStatus @default(DRAFT)
   featured       Boolean      @default(false)
@@ -271,6 +277,8 @@ model Course {
   enrollments  Enrollment[]
   watchTime    WatchTime[]
   certificates Certificate[]
+  cartItems    CartItem[]
+  orderItems   OrderItem[]
 
   @@index([status, publishedAt])
   @@index([categoryId])
@@ -601,5 +609,270 @@ model Notification {
   readAt    DateTime?
   createdAt DateTime  @default(now())
 
+  @@index([userId, createdAt])
+}
+
+/**
+ * Ventas. Los montos van en centavos. Pedidos, pagos y asientos no se borran.
+ */
+
+/// Comprobantes de pago y el QR de cobro: archivos privados que no pertenecen a un curso
+model Upload {
+  id        String     @id
+  ownerId   String
+  owner     User       @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  kind      UploadKind
+  mime      String
+  size      Int
+  /// Huella del archivo original, para detectar un comprobante repetido
+  hash      String
+  createdAt DateTime   @default(now())
+  payment   Payment?
+
+  @@index([hash])
+}
+
+enum UploadKind {
+  RECEIPT
+  PAYMENT_QR
+}
+
+/// Un registro por grupo de ajustes; el código valida el contenido y completa lo que falte
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+model Plan {
+  id          String         @id @default(cuid())
+  name        String
+  description String         @default("")
+  months      Int
+  price       Int
+  currency    String         @default("BOB")
+  active      Boolean        @default(true)
+  createdAt   DateTime       @default(now())
+  orderItems  OrderItem[]
+  subscribers Subscription[]
+}
+
+/// La vigencia se deduce de las fechas: no depende de que un trabajo se ejecute a tiempo
+model Subscription {
+  id               String               @id @default(cuid())
+  userId           String               @unique
+  user             User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+  planId           String
+  plan             Plan                 @relation(fields: [planId], references: [id], onDelete: Restrict)
+  currentPeriodEnd DateTime
+  /// Cancelada: termina en la fecha, sin plazo de gracia ni recordatorios
+  cancelledAt      DateTime?
+  /// Fin de período del que ya se avisó, antes y después de vencer
+  remindedFor      DateTime?
+  endedFor         DateTime?
+  createdAt        DateTime             @default(now())
+  periods          SubscriptionPeriod[]
+
+  @@index([currentPeriodEnd])
+}
+
+model SubscriptionPeriod {
+  id             String       @id @default(cuid())
+  subscriptionId String
+  subscription   Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  orderItemId    String       @unique
+  orderItem      OrderItem    @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
+  start          DateTime
+  end            DateTime
+  refundedAt     DateTime?
+
+  @@index([subscriptionId, end])
+}
+
+model CartItem {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId  String
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, courseId])
+  @@index([courseId])
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  EXPIRED
+  CANCELLED
+  REFUNDED
+}
+
+model Order {
+  id           String            @id @default(cuid())
+  number       String            @unique
+  userId       String
+  user         User              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  status       OrderStatus       @default(PENDING)
+  subtotal     Int
+  discount     Int               @default(0)
+  total        Int
+  currency     String
+  couponCode   String?
+  /// Datos para la factura, si los pide
+  billingName  String            @default("")
+  billingTaxId String            @default("")
+  expiresAt    DateTime
+  paidAt       DateTime?
+  createdAt    DateTime          @default(now())
+  items        OrderItem[]
+  payments     Payment[]
+  redemption   CouponRedemption?
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+/// Copia lo que se vendió: cambiar después el precio, la comisión o el reparto no lo altera
+model OrderItem {
+  id            String              @id @default(cuid())
+  orderId       String
+  order         Order               @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  courseId      String?
+  course        Course?             @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  planId        String?
+  plan          Plan?               @relation(fields: [planId], references: [id], onDelete: Restrict)
+  title         String
+  price         Int
+  discount      Int                 @default(0)
+  months        Int?
+  commissionPct Int
+  /// [{ userId, pct }], con el titular primero
+  shares        Json
+  refundedAt    DateTime?
+  period        SubscriptionPeriod?
+  refunds       Refund[]
+  entries       LedgerEntry[]
+
+  @@index([orderId])
+  @@index([courseId])
+}
+
+enum PaymentStatus {
+  IN_REVIEW
+  APPROVED
+  REJECTED
+}
+
+model Payment {
+  id          String        @id @default(cuid())
+  orderId     String
+  order       Order         @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  /// "manual" para QR o transferencia con comprobante; si no, el nombre de la pasarela
+  provider    String        @default("manual")
+  providerRef String?
+  status      PaymentStatus @default(IN_REVIEW)
+  amount      Int
+  /// Número de operación que escribe quien paga
+  reference   String        @default("")
+  receiptId   String?       @unique
+  receipt     Upload?       @relation(fields: [receiptId], references: [id], onDelete: Restrict)
+  comments    String        @default("")
+  reviewedBy  String?
+  reviewedAt  DateTime?
+  createdAt   DateTime      @default(now())
+
+  @@unique([provider, providerRef])
+  @@index([orderId])
+  @@index([status, createdAt])
+}
+
+/// Cada aviso de la pasarela se procesa una sola vez
+model PaymentEvent {
+  provider  String
+  eventId   String
+  result    String
+  payload   Json
+  createdAt DateTime @default(now())
+
+  @@id([provider, eventId])
+}
+
+enum RefundStatus {
+  REQUESTED
+  DONE
+  REJECTED
+}
+
+model Refund {
+  id          String       @id @default(cuid())
+  itemId      String
+  item        OrderItem    @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  amount      Int
+  reason      String
+  status      RefundStatus @default(REQUESTED)
+  /// Comprobante de la devolución o motivo del rechazo
+  comments    String       @default("")
+  processedBy String?
+  processedAt DateTime?
+  createdAt   DateTime     @default(now())
+
+  @@index([itemId])
+  @@index([status, createdAt])
+}
+
+enum CouponType {
+  PERCENT
+  AMOUNT
+}
+
+model Coupon {
+  id          String             @id @default(cuid())
+  code        String             @unique
+  type        CouponType
+  value       Int
+  startsAt    DateTime?
+  endsAt      DateTime?
+  maxUses     Int?
+  perUser     Int                @default(1)
+  /// Vacío: todos los cursos
+  courseIds   String[]
+  forPlans    Boolean            @default(false)
+  active      Boolean            @default(true)
+  createdAt   DateTime           @default(now())
+  redemptions CouponRedemption[]
+}
+
+/// Reserva un uso al crear el pedido; se libera si el pedido se cancela o vence
+model CouponRedemption {
+  orderId  String @id
+  order    Order  @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  couponId String
+  coupon   Coupon @relation(fields: [couponId], references: [id], onDelete: Restrict)
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([couponId, userId])
+}
+
+enum LedgerType {
+  SALE
+  REFUND
+}
+
+/// Solo admite altas. El saldo es la suma de los asientos
+model LedgerEntry {
+  id          String     @id @default(cuid())
+  userId      String
+  user        User       @relation(fields: [userId], references: [id], onDelete: Restrict)
+  type        LedgerType
+  amount      Int
+  currency    String
+  availableAt DateTime
+  itemId      String
+  item        OrderItem  @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  createdAt   DateTime   @default(now())
+
+  @@unique([itemId, userId, type])
   @@index([userId, createdAt])
 }

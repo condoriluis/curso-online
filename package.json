@@ -17,6 +17,7 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
+    "jobs": "tsx src/jobs.ts",
     "admin": "tsx prisma/make-admin.ts",
     "setup": "prisma generate && prisma migrate deploy && tsx prisma/seed.ts",
     "postinstall": "prisma generate"

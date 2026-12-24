@@ -25,7 +25,7 @@ function where(f: Filters): Prisma.CourseWhereInput {
     and.push({ searchText: { contains: term.replace(/[\\%_]/g, "\\$&") } });
   if (f.categoria) and.push({ category: { OR: [{ slug: f.categoria }, { parent: { slug: f.categoria } }] } });
   if (f.nivel) and.push({ level: f.nivel });
-  if (f.precio) and.push({ price: { gratis: { equals: 0 }, "hasta-25": { gt: 0, lte: 2500 }, "25-50": { gt: 2500, lte: 5000 }, "mas-50": { gt: 5000 } }[f.precio] });
+  if (f.precio) and.push({ price: { gratis: { equals: 0 }, "hasta-150": { gt: 0, lte: 15000 }, "150-350": { gt: 15000, lte: 35000 }, "mas-350": { gt: 35000 } }[f.precio] });
   if (f.duracion) and.push({ durationSec: { corta: { lt: 10800 }, media: { gte: 10800, lte: 28800 }, larga: { gt: 28800 } }[f.duracion] });
   if (f.valoracion) and.push({ ratingAvg: { gte: Number(f.valoracion) } });
   return { AND: and };

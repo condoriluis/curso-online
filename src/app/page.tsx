@@ -4,17 +4,20 @@ import { ArrowRight, Search } from "lucide-react";
 import { categoryTree, homeData } from "@/modules/catalog/queries";
 import { duration, plural } from "@/modules/format";
 import { CourseCard, tone } from "@/ui/course";
+import { plansOnSale } from "@/modules/sales/queries";
+import { Plans } from "@/ui/sales/plans";
 import { buttonClass, inputClass } from "@/ui/kit";
 
 const questions = [
   ["¿Necesito experiencia previa?", "Depende del curso. Cada ficha indica el nivel y qué conviene saber antes de empezar."],
   ["¿Puedo ver algo antes de decidir?", "Sí. Los cursos tienen una clase de muestra que puedes leer sin crear una cuenta."],
   ["¿Puedo estudiar desde el teléfono?", "Sí. Todo el sitio funciona en teléfono, tableta y computadora."],
+  ["¿Cómo pago?", "En bolivianos, con QR o transferencia desde tu banco. Envías el comprobante y te damos acceso cuando confirmamos el pago."],
   ["¿Puedo enseñar aquí?", "Sí. Envía una solicitud con tu tema y experiencia; revisamos cada una antes de abrir el panel de instructor."],
 ];
 
 export default async function Home() {
-  const [{ featured, instructors, reviews }, categories] = await Promise.all([homeData(), categoryTree()]);
+  const [{ featured, instructors, reviews }, categories, plans] = await Promise.all([homeData(), categoryTree(), plansOnSale()]);
   const lead = featured[0];
   return (
     <>
@@ -68,6 +71,10 @@ export default async function Home() {
           </div>
           <div className="mt-7 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">{featured.slice(1).map((c) => <CourseCard key={c.id} course={c} />)}</div>
         </section>
+      )}
+
+      {plans.length > 0 && (
+        <section className="wrap pt-20" aria-labelledby="planes"><h2 id="planes" className="mb-6 text-3xl">Todos los cursos incluidos, un solo pago</h2><Plans plans={plans} action="Suscribirme" /></section>
       )}
 
       {instructors.length > 0 && (

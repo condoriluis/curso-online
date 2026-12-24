@@ -9,9 +9,9 @@ export const sorts = {
 } as const;
 export const prices = {
   gratis: "Gratis",
-  "hasta-25": "Hasta $25",
-  "25-50": "De $25 a $50",
-  "mas-50": "Más de $50",
+  "hasta-150": "Hasta Bs 150",
+  "150-350": "De Bs 150 a Bs 350",
+  "mas-350": "Más de Bs 350",
 } as const;
 export const durations = { corta: "Menos de 3 horas", media: "De 3 a 8 horas", larga: "Más de 8 horas" } as const;
 

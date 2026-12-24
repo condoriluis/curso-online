@@ -2,8 +2,8 @@
 
 Plataforma de cursos online con varios instructores y panel de administración.
 
-**Funciona hoy:** inicio, catálogo con búsqueda y filtros, fichas, clases de muestra, perfiles de instructor, autoría de cursos con video y revisión, área de estudio con avance, cuestionarios, notas, preguntas y certificados verificables, avisos, cuentas con verificación en dos pasos, solicitudes para enseñar y administración de usuarios, solicitudes, cursos destacados, categorías y auditoría.
-**Falta:** pagos, foro y recompensas. Consulta el [plan](docs/specs/04-plan.md).
+**Funciona hoy:** inicio, catálogo con búsqueda y filtros, fichas, clases de muestra, perfiles de instructor, autoría de cursos con video y revisión, área de estudio con avance, cuestionarios, notas, preguntas y certificados verificables, avisos, carrito, cupones, suscripciones y pagos en bolivianos por QR o transferencia con reembolsos, cuentas con verificación en dos pasos, solicitudes para enseñar y administración de usuarios, solicitudes, cursos destacados, categorías y auditoría.
+**Falta:** retiros de instructores, reparto de suscripciones, moderación, foro y recompensas. Consulta el [plan](docs/specs/04-plan.md).
 
 ## Empezar en tu computadora
 Necesitas Node.js 22.12 o superior y PostgreSQL 16 o superior. MySQL no sirve para este proyecto.
@@ -33,6 +33,18 @@ Abre http://localhost:3000. Cuentas de ejemplo, todas con la contraseña `curso-
 | Estudiante | lucia@example.com |
 
 El administrador debe activar la verificación en dos pasos antes de entrar al panel. Sin `SMTP_URL`, los correos se guardan en la carpeta `.mail`: abre el archivo y copia el enlace.
+
+## Cobrar
+1. En **Administrar, Cobros**, sube el QR de tu banco o completa los datos de la cuenta. Hasta entonces, las compras están cerradas.
+2. Los datos de cobro del ejemplo son ficticios: cámbialos antes de publicar.
+3. Cada comprobante aparece en **Pedidos**. Verifica en tu banco que el dinero llegó y apruébalo: el acceso se da en ese momento.
+4. Programa cada hora los vencimientos y recordatorios:
+
+```bash
+npm run jobs
+```
+
+Para confirmar pagos sin revisión manual hace falta un contrato con una pasarela y su adaptador; el punto de conexión está en [02-arquitectura](docs/specs/02-arquitectura.md#pagos).
 
 ## Pruebas
 Define en `.env` `TEST_DATABASE_URL` y `E2E_DATABASE_URL` con dos bases **exclusivas**: se vacían en cada ejecución.

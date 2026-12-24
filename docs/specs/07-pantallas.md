@@ -19,9 +19,11 @@
 | Ruta | Contenido y acciones |
 |---|---|
 | `/ingresar`, `/registro`, `/recuperar` | Correo y Google; mensajes que no revelan si una cuenta existe |
-| `/carrito` | Cursos, cupón y total |
-| `/pagar` | Resumen, medio de pago y aceptación de términos |
-| `/pedidos/[numero]` | Estado, comprobante, siguiente paso y solicitud de reembolso |
+| `/carrito` | Cursos y total |
+| `/pagar` | Resumen, cupón, datos de factura y política de reembolso |
+| `/pedidos` | Compras y su estado |
+| `/cuenta/suscripcion` | Vigencia, renovar, cancelar y reactivar |
+| `/pedidos/[numero]` | QR y cuenta para pagar, estado, comprobante, siguiente paso y solicitud de reembolso |
 | `/cuenta` | Perfil, seguridad, sesiones, avisos, suscripción, exportar y eliminar |
 | `/cuenta/recompensas` | Enlace, resultados, saldo y retiro |
 
@@ -58,12 +60,12 @@ Los borradores se guardan solos; los cursos publicados, con un botón. Para envi
 | `/admin/cursos` | Cola de revisión y destacados |
 | `/admin/cursos/[id]` | Requisitos, clases, cambios propuestos, decisión con comentarios, historial y archivado |
 | `/admin/categorias` | Árbol y orden |
-| `/admin/pedidos` | Filtros, detalle, comprobantes y reembolsos |
-| `/admin/suscripciones` | Planes, estados, cobros fallidos |
+| `/admin/pedidos`, `/admin/pedidos/[numero]` | Filtros, búsqueda, comprobantes y reembolsos |
+| `/admin/suscripciones` | Planes y personas suscritas |
 | `/admin/retiros` | Instructores y recompensas; aprobar, rechazar y marcar pagado |
 | `/admin/cupones` | Crear, pausar y ver usos |
 | `/admin/moderacion` | Reportes, reseñas, preguntas y foro |
 | `/admin/contenido` | Inicio, páginas y preguntas frecuentes |
 | `/admin/reportes` | Ventas por período, curso e instructor; exportar CSV |
-| `/admin/ajustes` | Marca, contacto, cobro, porcentajes y plazos |
+| `/admin/ajustes` | QR, cuenta bancaria, comisión y plazos; marca y contacto en la fase 6 |
 | `/admin/auditoria` | Quién, qué, cuándo, antes y después |

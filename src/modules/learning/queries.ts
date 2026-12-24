@@ -3,6 +3,7 @@ import { cache } from "react";
 import { db } from "@/modules/db";
 import { learnerAccess, type Actor } from "@/modules/auth/policy";
 import { canEdit } from "@/modules/authoring/service";
+import { enrollmentOf, hasSubscription, standingOf } from "./access";
 import { attemptsLeft, counted, progressOf, resumeLesson, type GradedQuestion } from "./rules";
 
 const doneSet = (rows: { lessonId: string; completedAt: Date | null }[]) => new Set(rows.filter((r) => r.completedAt).map((r) => r.lessonId));
@@ -18,8 +19,8 @@ export const studyCourse = cache(async (slug: string, actor: Actor) => {
     },
   });
   if (!course) return null;
-  const enrollment = await db.enrollment.findUnique({ where: { userId_courseId: { userId: actor.id, courseId: course.id } } });
-  const access = learnerAccess(actor, { status: course.status, instructorIds: course.instructors.map((i) => i.userId) }, enrollment?.status ?? null);
+  const { enrollment, standing } = await enrollmentOf(db, actor.id, course);
+  const access = learnerAccess(actor, { status: course.status, instructorIds: course.instructors.map((i) => i.userId) }, standing);
   if (!access) return null;
   const lessons = course.modules.flatMap((m) => m.lessons);
   const done = access === "student" ? doneSet(await db.lessonProgress.findMany({ where: { userId: actor.id, lessonId: { in: lessons.map((l) => l.id) } } })) : new Set<string>();
@@ -66,7 +67,8 @@ export async function myCourses(userId: string) {
     orderBy: { lastActivityAt: "desc" },
     include: { course: { include: { category: { include: { parent: true } }, instructors: { orderBy: { isOwner: "desc" }, include: { user: { select: { name: true } } } }, modules: { orderBy: { position: "asc" }, include: { lessons: { where: { isVisible: true }, orderBy: { position: "asc" }, select: { id: true, title: true, isRequired: true } } } } } } },
   });
-  const [progress, certificates] = await Promise.all([
+  const [subscribed, progress, certificates] = await Promise.all([
+    hasSubscription(db, userId),
     db.lessonProgress.findMany({ where: { userId, completedAt: { not: null } }, select: { lessonId: true, completedAt: true } }),
     db.certificate.findMany({ where: { userId }, orderBy: { issuedAt: "desc" } }),
   ]);
@@ -75,13 +77,12 @@ export async function myCourses(userId: string) {
     certificates,
     courses: rows.map((r) => {
       const lessons = r.course.modules.flatMap((m) => m.lessons);
-      return { ...r, progress: progressOf(lessons, done), next: resumeLesson(lessons, done, r.lastLessonId) };
+      return { ...r, lapsed: standingOf(r, subscribed, r.course.inSubscription) === "LAPSED", progress: progressOf(lessons, done), next: resumeLesson(lessons, done, r.lastLessonId) };
     }),
   };
 }
 
-export const myEnrollment = (userId: string, courseId: string) =>
-  db.enrollment.findUnique({ where: { userId_courseId: { userId, courseId } } });
+export const myEnrollment = async (userId: string, course: { id: string; inSubscription: boolean }) => (await enrollmentOf(db, userId, course)).standing;
 
 /* Instructor */
 const teaching = (userId: string) => ({ instructors: { some: { userId } } });

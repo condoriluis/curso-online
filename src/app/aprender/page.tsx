@@ -13,13 +13,14 @@ export const metadata: Metadata = { title: "Mi aprendizaje", robots: { index: fa
 export default async function Learning() {
   const user = await requireUser("/aprender");
   const { courses, certificates } = await myCourses(user.id);
-  const active = courses.filter((c) => !c.completedAt), finished = courses.filter((c) => c.completedAt);
+  const lapsed = courses.filter((c) => c.lapsed), open = courses.filter((c) => !c.lapsed);
+  const active = open.filter((c) => !c.completedAt), finished = open.filter((c) => c.completedAt);
   const [first, ...rest] = active;
   const row = (c: (typeof courses)[number]) => (
     <li key={c.id} className="grid gap-4 border-b border-line py-6 md:grid-cols-[minmax(0,1fr)_15rem_auto] md:items-center md:gap-8">
       <div className="min-w-0"><h3 className="text-xl"><Link className="hover:text-action" href={`/aprender/${c.course.slug}`}>{c.course.title}</Link></h3><p className="text-soft">{c.course.instructors.map((i) => i.user.name).join(" y ")}</p></div>
       <Progress value={c.progress} label={`Avance en ${c.course.title}`} />
-      {c.progress.complete && !c.completedAt ? <ClaimCertificate course={c.courseId} /> : <ButtonLink small kind="secondary" href={`/aprender/${c.course.slug}`}>{c.completedAt ? "Repasar" : "Continuar"}</ButtonLink>}
+      {c.lapsed ? <ButtonLink small kind="secondary" href={`/cursos/${c.course.slug}`}>Recuperar acceso</ButtonLink> : c.progress.complete && !c.completedAt ? <ClaimCertificate course={c.courseId} /> : <ButtonLink small kind="secondary" href={`/aprender/${c.course.slug}`}>{c.completedAt ? "Repasar" : "Continuar"}</ButtonLink>}
     </li>
   );
   return (
@@ -39,6 +40,7 @@ export default async function Learning() {
       )}
       {rest.length > 0 && <section className="mt-12"><h2 className="text-2xl">En curso</h2><ul className="mt-3 border-t border-line">{rest.map(row)}</ul></section>}
       {finished.length > 0 && <section className="mt-12"><h2 className="text-2xl">Terminados</h2><ul className="mt-3 border-t border-line">{finished.map(row)}</ul></section>}
+      {lapsed.length > 0 && <section className="mt-12"><h2 className="text-2xl">En pausa</h2><p className="mt-1 text-soft">Estaban en tu suscripción. Tu avance sigue guardado.</p><ul className="mt-3 border-t border-line">{lapsed.map(row)}</ul></section>}
       {certificates.length > 0 && <section className="mt-12"><h2 className="text-2xl">Certificados</h2>
         <ul className="mt-3 border-t border-line">{certificates.map((c) => <li key={c.id} className="flex flex-wrap items-center justify-between gap-4 border-b border-line py-4"><div><Link className="link font-semibold" href={`/certificados/${c.code}`}>{c.courseTitle}</Link> {c.revokedAt && <Tag>Revocado</Tag>}<p className="num text-sm text-soft">{date(c.issuedAt)}, {c.code}</p></div>{!c.revokedAt && <a className="link" href={`/certificados/${c.code}/pdf`}>Descargar PDF</a>}</li>)}</ul></section>}
     </div>

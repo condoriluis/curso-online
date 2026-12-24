@@ -1,6 +1,7 @@
 import { canViewAsset } from "@/modules/auth/policy";
 import { currentUser } from "@/modules/auth/session";
 import { db } from "@/modules/db";
+import { enrollmentOf } from "@/modules/learning/access";
 import { serve } from "@/modules/storage/files";
 
 const lesson = { select: { isPreview: true, isVisible: true } };
@@ -9,12 +10,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const { id } = await params;
   const asset = await db.asset.findUnique({
     where: { id },
-    include: { course: { select: { status: true, instructors: { select: { userId: true } } } }, coverOf: { select: { id: true } }, trailerOf: { select: { id: true } }, videoOf: lesson, captionsOf: lesson, resource: { select: { lesson } } },
+    include: { course: { select: { id: true, inSubscription: true, status: true, instructors: { select: { userId: true } } } }, coverOf: { select: { id: true } }, trailerOf: { select: { id: true } }, videoOf: lesson, captionsOf: lesson, resource: { select: { lesson } } },
   });
   const user = await currentUser();
-  const enrollment = asset && user ? await db.enrollment.findUnique({ where: { userId_courseId: { userId: user.id, courseId: asset.courseId } }, select: { status: true } }) : null;
+  const standing = asset && user ? (await enrollmentOf(db, user.id, asset.course)).standing : null;
   const allowed = asset && canViewAsset(user, {
-    enrollment: enrollment?.status ?? null,
+    enrollment: standing,
     course: { status: asset.course.status, instructorIds: asset.course.instructors.map((i) => i.userId) },
     isCover: Boolean(asset.coverOf), isTrailer: Boolean(asset.trailerOf), lesson: asset.videoOf ?? asset.captionsOf ?? asset.resource?.lesson ?? null,
   });
