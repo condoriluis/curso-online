@@ -1,4 +1,4 @@
-import { expect, mailLink, PASSWORD, signIn, test, totp } from "./helpers";
+import { expect, mailLink, PASSWORD, signIn, signInAdmin, test, totp } from "./helpers";
 
 test("registro, confirmación, cierre y recuperación de contraseña", async ({ page }) => {
   const email = "nueva@example.com";
@@ -87,16 +87,7 @@ test("demasiados intentos se bloquean", async ({ page }) => {
 test("administrador: dos pasos obligatorio, solicitudes, usuarios, categorías y auditoría", async ({ page, browser }) => {
   test.setTimeout(60_000);
   page.on("dialog", (d) => d.accept());
-  await signIn(page, "admin@example.com");
-  await expect(page).toHaveURL(/\/cuenta$/);
-  await page.goto("/admin/usuarios");
-  await expect(page).toHaveURL(/seguridad\?motivo=admin/);
-  await page.getByLabel("Confirma tu contraseña").fill(PASSWORD);
-  await page.getByRole("button", { name: "Configurar" }).click();
-  const secret = (await page.getByTestId("clave-2fa").textContent())!;
-  await page.getByLabel("Código de 6 dígitos").fill(totp(secret));
-  await page.getByRole("button", { name: "Activar" }).click();
-  await page.getByRole("link", { name: "Ir a administrar" }).click();
+  const secret = await signInAdmin(page, "admin@example.com");
   await expect(page.getByRole("heading", { name: "Resumen" })).toBeVisible();
 
   // Solicitud: rechazar exige motivo; aprobar abre el panel de instructor.
@@ -109,7 +100,7 @@ test("administrador: dos pasos obligatorio, solicitudes, usuarios, categorías y
   await signIn(other, "camila@example.com");
   await expect(other).toHaveURL(/\/cuenta$/);
   await other.goto("/instructor");
-  await expect(other.getByText("Todavía no tienes cursos")).toBeVisible();
+  await expect(other.getByText("Crea tu primer curso")).toBeVisible();
 
   // Suspender corta una sesión abierta y el ingreso siguiente.
   await page.goto("/admin/usuarios?q=camila");

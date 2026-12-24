@@ -78,7 +78,7 @@ const courses: Seed[] = [
     preview: "Suelta el ratón e intenta comprar algo usando solo Tab, Intro y las flechas.\n\nEl primer punto donde te pierdas es el primer arreglo.",
     ratings: [] },
   { title: "Automatiza tareas con scripts", subtitle: "Un curso todavía en preparación.", category: "Servidores y APIs", level: "BEGINNER", price: 1500, by: ["tomas"], status: "IN_REVIEW", minutes: 8,
-    about: "Pequeños programas que ahorran horas.", outcomes: ["Renombrar archivos en lote"], requirements: [], modules: [["Primeros pasos", ["Tu primer script"]]], preview: "Empieza por la tarea que más repites.", ratings: [] },
+    about: "Pequeños programas que ahorran horas de trabajo repetido, escritos paso a paso y pensados para que puedas adaptarlos.", outcomes: ["Renombrar archivos en lote", "Programar una tarea diaria"], requirements: [], modules: [["Primeros pasos", ["Tu primer script"]]], preview: "Empieza por la tarea que más repites.", ratings: [] },
 ];
 
 async function main() {
@@ -114,12 +114,12 @@ async function main() {
       title, position,
       lessons: { create: lessons.map((lesson, k) => {
         const first = index++ === 0;
-        return { title: lesson, position: k, type: first ? ("TEXT" as const) : ("VIDEO" as const), isPreview: first, content: first ? c.preview : "", durationSec: (c.minutes + ((index * 7) % 9)) * 60 };
+        return { title: lesson, position: k, type: "TEXT" as const, isPreview: first, content: first ? c.preview : `Contenido de ejemplo de la clase “${lesson}”.\n\nReemplázalo desde el editor o cambia esta clase por un video.`, durationSec: (c.minutes + ((index * 7) % 9)) * 60 };
       }) },
     }));
     const all = modules.flatMap((m) => m.lessons.create);
     const parent = categories.find(([, , kids]) => kids.includes(c.category))![0];
-    await db.course.create({ data: {
+    const { id } = await db.course.create({ data: {
       slug: slugify(c.title), title: c.title, subtitle: c.subtitle, description: c.about, level: c.level, outcomes: c.outcomes, requirements: c.requirements,
       price: c.price, status: c.status ?? "PUBLISHED", featured: c.featured ?? false, publishedAt: c.status ? null : new Date(Date.UTC(2026, 10, 30 - n * 3)),
       searchText: normalize([c.title, c.subtitle, c.category, parent, ...c.by.map((b) => teachers[b]!.name)].join(" ")),
@@ -130,6 +130,7 @@ async function main() {
       modules: { create: modules },
       ratings: { create: c.ratings.map(([stars, comment], i) => ({ userId: students[i]!.id, stars, comment, createdAt: new Date(Date.UTC(2026, 11, 20 - n - i)) })) },
     } });
+    if (c.status === "IN_REVIEW") await db.courseReview.create({ data: { courseId: id, submittedBy: teachers[c.by[0]!]!.id, note: "Es mi primera versión. Me interesa saber si el inicio se entiende." } });
   }
   console.log(`Datos de ejemplo listos. Contraseña de todas las cuentas: ${PASSWORD}\n  Administrador: admin@example.com\n  Instructora:   marina@example.com\n  Estudiante:    lucia@example.com`);
 }

@@ -18,6 +18,22 @@ export async function signIn(page: Page, email: string, password = PASSWORD) {
   await page.getByRole("button", { name: "Ingresar" }).click();
 }
 
+/** Primer ingreso de un administrador: activa los dos pasos y devuelve la clave. */
+export async function signInAdmin(page: Page, email: string) {
+  await signIn(page, email);
+  await expect(page).toHaveURL(/\/cuenta$/);
+  await page.goto("/admin/usuarios");
+  await expect(page).toHaveURL(/seguridad\?motivo=admin/);
+  await page.getByLabel("Confirma tu contraseña").fill(PASSWORD);
+  await page.getByRole("button", { name: "Configurar" }).click();
+  const secret = (await page.getByTestId("clave-2fa").textContent())!;
+  await page.getByLabel("Código de 6 dígitos").fill(totp(secret));
+  await page.getByRole("button", { name: "Activar" }).click();
+  await page.getByRole("link", { name: "Ir a administrar" }).click();
+  await expect(page.getByRole("heading", { name: "Resumen" })).toBeVisible();
+  return secret;
+}
+
 export async function mailLink(to: string, subject: RegExp) {
   let link = "";
   await expect(async () => {

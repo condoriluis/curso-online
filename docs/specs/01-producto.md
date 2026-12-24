@@ -101,7 +101,7 @@ App móvil nativa, clases en vivo y varios idiomas.
 | 5 | Recompensa por recomendar | 20 % del primer pago |
 | 6 | Retiro mínimo | 50 USD, revisión manual |
 | 7 | Plazo de gracia por cobro fallido | 3 días |
-| 8 | Video | Cloudflare Stream |
+| 8 | Video | Almacenamiento propio y privado; Cloudflare Stream como opción al crecer |
 | 9 | Nombre, logo y dominio | Provisional: "Curso Online" |
 | 10 | Migración de datos | Ninguna |
 

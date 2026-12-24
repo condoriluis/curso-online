@@ -14,6 +14,11 @@ const schema = z
     MAIL_DIR: optional,
     GOOGLE_CLIENT_ID: optional,
     GOOGLE_CLIENT_SECRET: optional,
+    /** Carpeta privada para portadas, videos y materiales. */
+    STORAGE_DIR: z.string().min(1).default("storage"),
+    MAX_VIDEO_MB: z.coerce.number().int().positive().default(2048),
+    /** Espacio total que puede ocupar cada instructor. */
+    INSTRUCTOR_QUOTA_GB: z.coerce.number().positive().default(50),
     CLIENT_IP_HEADER: z.string().default("x-forwarded-for"),
   })
   .refine((e) => e.NODE_ENV !== "production" || e.SMTP_URL || e.MAIL_DIR, {

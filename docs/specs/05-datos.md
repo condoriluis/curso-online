@@ -19,10 +19,11 @@ Ser instructor no es un rol: es tener un InstructorProfile activo.
 | Course | slug (único), title, subtitle, description, level, language, coverId, trailerId, demoUrl, outcomes, requirements, price, currency, inSubscription, status, publishedAt, ratingAvg, ratingCount |
 | CourseInstructor | courseId, userId, isOwner, sharePct |
 | Module | courseId, title, position |
-| Lesson | moduleId, type (VIDEO, TEXT, FILE, QUIZ), title, content, assetId, durationSec, isPreview, isRequired, position |
-| Asset | ownerId, kind, providerId, mime, size, status |
-| LessonResource | lessonId, assetId, title |
-| CourseReview | courseId, status, submittedBy, reviewedBy, comments |
+| Lesson | moduleId, type (VIDEO, TEXT, FILE, QUIZ), title, content, videoId, durationSec, isPreview, isRequired, isVisible, position |
+| CourseInvitation | courseId, userId, sharePct, status. Una pendiente por curso y persona |
+| Asset | ownerId, courseId, kind (IMAGE, VIDEO, FILE), name, mime, size |
+| LessonResource | lessonId, assetId |
+| CourseReview | courseId, isChange, status, note, comments, submittedBy, reviewedBy, reviewedAt. Una pendiente por curso |
 
 La suma de `sharePct` de un curso es siempre 100. Hay un solo titular por curso.
 

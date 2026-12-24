@@ -23,6 +23,15 @@ export function canViewCourse(a: Actor | null, course: CourseRef) {
 export const canApplyAsInstructor = (a: Actor | null, hasPending: boolean) =>
   isActive(a) && !a.isInstructor && !hasPending;
 
+type AssetUse = { course: CourseRef; isCover: boolean; isTrailer: boolean; lesson: { isPreview: boolean; isVisible: boolean } | null };
+
+/** Portada, avance y muestras son públicos si el curso lo es; el resto exige ser parte del curso. */
+export function canViewAsset(a: Actor | null, x: AssetUse) {
+  const open = x.isCover || x.isTrailer || Boolean(x.lesson?.isPreview && x.lesson.isVisible);
+  if (open && x.course.status === "PUBLISHED") return true;
+  return canViewCourse(a, { ...x.course, status: "DRAFT" });
+}
+
 /** Solo admite rutas internas, para que un enlace no lleve a otro sitio tras ingresar. */
 export function safeNext(value: string | string[] | undefined, fallback = "/cuenta") {
   if (typeof value !== "string" || !/^\/(?![/\\])[^\\\s]*$/.test(value)) return fallback;

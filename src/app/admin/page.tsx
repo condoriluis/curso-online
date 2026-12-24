@@ -10,9 +10,9 @@ export default async function AdminHome() {
   await requireAdmin();
   const [users, recent, published, reviewing, applications] = await Promise.all([
     db.user.count(), db.user.count({ where: { createdAt: { gte: since() } } }), db.course.count({ where: { status: "PUBLISHED" } }),
-    db.course.count({ where: { status: "IN_REVIEW" } }), db.instructorApplication.count({ where: { status: "PENDING" } }),
+    db.courseReview.count({ where: { status: "PENDING" } }), db.instructorApplication.count({ where: { status: "PENDING" } }),
   ]);
-  const pending = [{ n: applications, label: "Solicitudes de instructor", href: "/admin/instructores" }, { n: reviewing, label: "Cursos en revisión", href: "/admin/cursos?estado=IN_REVIEW" }];
+  const pending = [{ n: applications, label: "Solicitudes de instructor", href: "/admin/instructores" }, { n: reviewing, label: "Cursos y cambios por revisar", href: "/admin/cursos?estado=revisar" }];
   return (
     <>
       <PageTitle title="Resumen" />

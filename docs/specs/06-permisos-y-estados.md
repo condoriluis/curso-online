@@ -33,7 +33,7 @@ Se concede si se cumple alguna condición:
 ## Estados
 | Entidad | Transiciones |
 |---|---|
-| Curso | borrador → en revisión → publicado o devuelto; devuelto → en revisión; publicado → archivado → publicado |
+| Curso | borrador → en revisión → publicado o devuelto; en revisión → borrador si se retira; devuelto → en revisión; publicado → archivado → publicado |
 | Pedido | pendiente → pagado, vencido o cancelado; pagado → reembolsado |
 | Pago manual | esperando comprobante → en revisión → aprobado o rechazado; rechazado → en revisión |
 | Suscripción | pendiente → activa; activa → en gracia → activa o vencida; activa → cancelada al final → vencida |
@@ -45,6 +45,10 @@ Cualquier otra transición es un error y no cambia nada.
 
 ## Casos límite
 - **Cambios en un curso publicado:** textos y lecciones nuevas salen al guardar; precio y título vuelven a revisión sin retirar el curso.
+- **Curso publicado siempre completo:** se rechaza el cambio que lo deje sin un requisito. Las clases nuevas nacen ocultas.
+- **En revisión no se edita:** hay que retirarlo primero.
+- **Coinstructor:** entra solo si acepta. Su porcentaje sale del titular y vuelve a él si se va; la suma es siempre 100.
+- **Duplicar:** copia textos, temario y cuestionarios, no los archivos.
 - **Lección nueva tras completar:** el certificado emitido sigue válido.
 - **Comprar un curso ya adquirido:** se bloquea antes de pagar. Si está suscrito, se informa y se permite.
 - **Pago recibido de un pedido vencido:** se acredita y se concede el acceso.

@@ -20,7 +20,10 @@ export function Stars({ avg, count }: { avg: number; count: number }) {
 export function CourseCard({ course, heading: H = "h3" }: { course: CourseCardData; heading?: "h2" | "h3" }) {
   return (
     <article className="group relative flex flex-col">
-      <div aria-hidden className="cover flex aspect-[16/10] flex-col justify-end overflow-hidden rounded-md p-5" data-tone={tone(course.category)}>
+      {course.coverId ? (
+        // eslint-disable-next-line @next/next/no-img-element -- ya se entrega en WebP de 1280 px desde almacenamiento privado
+        <img src={`/api/archivos/${course.coverId}`} alt="" loading="lazy" className="aspect-[16/10] w-full rounded-md object-cover" />
+      ) : <div aria-hidden className="cover flex aspect-[16/10] flex-col justify-end overflow-hidden rounded-md p-5" data-tone={tone(course.category)}>
         <ol className="num font-display text-[1.05rem] font-medium leading-tight">
           {course.modules.map((m, i) => (
             <li key={i} className="flex gap-4 border-t border-white/25 py-2">
@@ -29,7 +32,7 @@ export function CourseCard({ course, heading: H = "h3" }: { course: CourseCardDa
             </li>
           ))}
         </ol>
-      </div>
+      </div>}
       <div className="flex flex-1 flex-col pt-4">
         <H className="text-xl"><Link href={`/cursos/${course.slug}`} className="after:absolute after:inset-0 group-hover:text-action">{course.title}</Link></H>
         <p className="mt-1.5 text-soft">{course.subtitle}</p>

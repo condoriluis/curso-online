@@ -3,16 +3,17 @@ import { cache } from "react";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/modules/db";
 import { canViewCourse, type Actor } from "@/modules/auth/policy";
+import { canEdit } from "@/modules/authoring/service";
 import { normalize, type Filters } from "./filters";
 
 export const PAGE_SIZE = 9;
 
 const cardSelect = {
-  id: true, slug: true, title: true, subtitle: true, level: true, price: true, currency: true,
+  id: true, slug: true, title: true, subtitle: true, coverId: true, level: true, price: true, currency: true,
   durationSec: true, lessonCount: true, ratingAvg: true, ratingCount: true,
   category: { select: { name: true, slug: true, position: true, parent: { select: { position: true } } } },
   instructors: { select: { user: { select: { name: true } } }, orderBy: { isOwner: "desc" } },
-  modules: { select: { title: true }, orderBy: { position: "asc" }, take: 4 },
+  modules: { where: { lessons: { some: { isVisible: true } } }, select: { title: true }, orderBy: { position: "asc" }, take: 4 },
 } satisfies Prisma.CourseSelect;
 
 export type CourseCardData = Prisma.CourseGetPayload<{ select: typeof cardSelect }>;
@@ -77,7 +78,7 @@ const findCourse = cache((slug: string) =>
     include: {
       category: { include: { parent: true } },
       instructors: { orderBy: { isOwner: "desc" }, include: { user: { select: { id: true, name: true, instructor: true } } } },
-      modules: { orderBy: { position: "asc" }, include: { lessons: { orderBy: { position: "asc" }, select: { id: true, title: true, type: true, durationSec: true, isPreview: true } } } },
+      modules: { where: { lessons: { some: { isVisible: true } } }, orderBy: { position: "asc" }, include: { lessons: { where: { isVisible: true }, orderBy: { position: "asc" }, select: { id: true, title: true, type: true, durationSec: true, isPreview: true } } } },
       ratings: { where: { status: "VISIBLE" }, orderBy: { createdAt: "desc" }, take: 6, include: { user: { select: { name: true } } } },
     },
   }),
@@ -90,13 +91,20 @@ export async function getCourse(slug: string, actor: Actor | null) {
   return course && canViewCourse(actor, ref(course)) ? course : null;
 }
 
-/** Solo entrega el contenido de lecciones marcadas como muestra. */
-export async function getPreview(slug: string, lessonId: string, actor: Actor | null) {
+/** Al público, solo muestras visibles. Quien edita o revisa el curso ve todas las clases. */
+export async function getLesson(slug: string, lessonId: string, actor: Actor | null) {
   const lesson = await db.lesson.findFirst({
-    where: { id: lessonId, isPreview: true, module: { course: { slug } } },
-    include: { module: { include: { course: { include: { instructors: { select: { userId: true } } } } } } },
+    where: { id: lessonId, module: { course: { slug } } },
+    include: {
+      module: { include: { course: { include: { instructors: { select: { userId: true, isOwner: true } } } } } },
+      resources: { orderBy: { createdAt: "asc" }, include: { asset: { select: { id: true, name: true, size: true } } } },
+      quiz: { include: { questions: { orderBy: { position: "asc" }, include: { options: { orderBy: { position: "asc" } } } } } },
+    },
   });
-  return lesson && canViewCourse(actor, ref(lesson.module.course)) ? lesson : null;
+  if (!lesson) return null;
+  const editor = canEdit(actor, lesson.module.course);
+  const open = lesson.isPreview && lesson.isVisible && canViewCourse(actor, ref(lesson.module.course));
+  return editor || open ? { ...lesson, editor } : null;
 }
 
 export const getInstructor = cache((slug: string) =>

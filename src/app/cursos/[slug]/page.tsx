@@ -8,11 +8,12 @@ import { levels } from "@/modules/catalog/filters";
 import { getCourse } from "@/modules/catalog/queries";
 import { date, duration, money, plural } from "@/modules/format";
 import { Stars, tone } from "@/ui/course";
+import { lessonTypes } from "@/ui/editor/lesson-types";
+import { canEdit } from "@/modules/authoring/service";
 import { ButtonLink, Paragraphs, Tag } from "@/ui/kit";
 
 type Props = { params: Promise<{ slug: string }> };
 const load = async (params: Props["params"]) => (await getCourse((await params).slug, await currentUser())) ?? notFound();
-const kinds = { VIDEO: "Video", TEXT: "Lectura", FILE: "Archivo", QUIZ: "Cuestionario" };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const c = await load(params);
@@ -20,13 +21,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: c.title,
     description: c.subtitle,
     alternates: { canonical: `/cursos/${c.slug}` },
-    openGraph: { title: c.title, description: c.subtitle, url: `/cursos/${c.slug}` },
+    openGraph: { title: c.title, description: c.subtitle, url: `/cursos/${c.slug}`, ...(c.coverId && { images: [`/api/archivos/${c.coverId}`] }) },
     robots: c.status === "PUBLISHED" ? undefined : { index: false },
   };
 }
 
 export default async function CoursePage({ params }: Props) {
   const c = await load(params);
+  const editor = canEdit(await currentUser(), c);
   const preview = c.modules.flatMap((m) => m.lessons).find((l) => l.isPreview);
   const url = `${env().APP_URL}/cursos/${c.slug}`;
   const data = {
@@ -67,6 +69,7 @@ export default async function CoursePage({ params }: Props) {
         </aside>
 
         <div className="min-w-0 space-y-14">
+          {c.trailerId && <video controls preload="metadata" src={`/api/archivos/${c.trailerId}`} aria-label="Video de presentación" className="aspect-video w-full rounded-md bg-black" />}
           <section><h2 className="text-3xl">Al terminar podrás</h2>
             <ul className="mt-5 grid gap-x-8 gap-y-3 sm:grid-cols-2">{c.outcomes.map((o) => <li key={o} className="flex gap-3"><Check aria-hidden className="mt-0.5 size-5 shrink-0 text-action" />{o}</li>)}</ul>
           </section>
@@ -85,8 +88,8 @@ export default async function CoursePage({ params }: Props) {
                   <ul className="num pb-4 sm:pl-12">
                     {m.lessons.map((l) => (
                       <li key={l.id} className="flex items-baseline justify-between gap-4 py-2">
-                        <span>{l.isPreview ? <Link className="link" href={`/cursos/${c.slug}/muestra/${l.id}`}>{l.title}</Link> : l.title}{l.isPreview && <span className="ml-3"><Tag strong>Muestra</Tag></span>}</span>
-                        <span className="shrink-0 text-sm text-soft">{kinds[l.type]}, {duration(l.durationSec)}</span>
+                        <span>{l.isPreview || editor ? <Link className="link" href={`/cursos/${c.slug}/muestra/${l.id}`}>{l.title}</Link> : l.title}{l.isPreview && <span className="ml-3"><Tag strong>Muestra</Tag></span>}</span>
+                        <span className="shrink-0 text-sm text-soft">{lessonTypes[l.type]}, {duration(l.durationSec)}</span>
                       </li>
                     ))}
                   </ul>

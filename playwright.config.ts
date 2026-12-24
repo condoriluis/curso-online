@@ -11,12 +11,12 @@ export default defineConfig({
   workers: 3,
   retries: 0,
   reporter: "list",
-  use: { baseURL: "http://localhost:3100", locale: "es" },
+  use: { baseURL: "http://localhost:3100", locale: "es", actionTimeout: 10_000 },
   projects: [{ name: "escritorio", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
     command: "npx tsx e2e/prepare.ts && npx next start -p 3100",
     url: "http://localhost:3100/robots.txt",
-    env: { DATABASE_URL: url, APP_URL: "http://localhost:3100", AUTH_SECRET: "solo-para-pruebas-locales-0123456789", MAIL_DIR: "test-results/mail" },
+    env: { DATABASE_URL: url, APP_URL: "http://localhost:3100", AUTH_SECRET: "solo-para-pruebas-locales-0123456789", MAIL_DIR: "test-results/mail", STORAGE_DIR: "test-results/storage" },
     reuseExistingServer: false,
   },
 });

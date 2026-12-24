@@ -4,6 +4,7 @@ export const money = (cents: number, currency: string) =>
     : `${currency === "USD" ? "US$" : `${currency} `}${new Intl.NumberFormat("es", { minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(cents / 100)}`;
 
 export function duration(sec: number) {
+  if (sec > 0 && sec < 60) return `${sec} s`;
   const min = Math.round(sec / 60);
   if (min < 60) return `${min} min`;
   const rest = min % 60;
@@ -16,3 +17,7 @@ export const dateTime = (d: Date) =>
   `${new Intl.DateTimeFormat("es", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(d)} UTC`;
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 export const decimal = (n: number) => n.toLocaleString("es", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+export function fileSize(bytes: bigint | number) {
+  const mb = Number(bytes) / 1024 ** 2;
+  return mb >= 1024 ? `${decimal(mb / 1024)} GB` : mb >= 1 ? `${decimal(mb)} MB` : `${Math.max(1, Math.round(Number(bytes) / 1024))} KB`;
+}

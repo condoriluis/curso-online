@@ -12,8 +12,8 @@ Versiones estables publicadas en npm al 2026-12-24.
 | ORM | Prisma 7.10 | Ver nota de versiones |
 | Autenticación | Better Auth 1.7 | Sesiones en base de datos, Google y 2FA |
 | Validación | Zod 4 | Un esquema para formulario y servidor |
-| Archivos | Almacenamiento compatible con S3, privado | URLs firmadas |
-| Video | Cloudflare Stream, detrás de una interfaz propia | No exponer archivos MP4 |
+| Archivos | Carpeta privada del servidor (`STORAGE_DIR`), fuera de `public` | Cada entrega comprueba el permiso; sin servicios externos para empezar |
+| Video | MP4 o WebM desde la misma carpeta, con adelanto por rangos. No se convierte ni se adapta a la conexión | Funciona sin cuenta externa. Pasar a Cloudflare Stream cuando haga falta calidad adaptable |
 | Trabajos en segundo plano | Cola sobre PostgreSQL | Correos, liberación de saldos y vencimientos sin otro servicio |
 | Correo | Proveedor SMTP configurable | No atarse a uno |
 | Despliegue | Imagen Docker con dos procesos: web y trabajos | Funciona en cualquier servidor o nube |
@@ -51,7 +51,9 @@ El acceso a una lección se decide en una sola función: muestra gratuita, compr
 - Límite de intentos en acceso, registro, recuperación, cupones y subidas.
 - Texto enriquecido saneado; CSP y demás cabeceras de seguridad.
 - Subidas con tipo y tamaño verificados, y nombre generado por el servidor.
-- Videos y recursos mediante URL firmada de corta duración, tras comprobar el acceso. Esto dificulta la copia, no la impide.
+- Videos y recursos por `/api/archivos/[id]`, que comprueba el acceso en cada petición. Quien tiene acceso puede guardar una copia; esto no lo impide.
+- Las subidas van en partes de 8 MB y se retoman tras un corte. El tipo se reconoce por el contenido, no por el nombre. Las portadas se vuelven a codificar, lo que elimina la ubicación de la foto.
+- La carpeta de archivos es local: con más de un servidor hace falta un volumen compartido. Debe incluirse en las copias de seguridad.
 - Secretos solo en variables de entorno. **El repositorio es público**: ni claves, ni datos reales, ni volcados.
 - Exportación y eliminación de cuenta, conservando los registros contables exigidos.
 

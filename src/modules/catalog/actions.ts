@@ -5,6 +5,7 @@ import { audit } from "@/modules/audit";
 import { requireAdmin } from "@/modules/auth/session";
 import { db } from "@/modules/db";
 import { failure, isUnique, parseForm, success, type FormState } from "@/modules/form";
+import { refresh } from "@/modules/authoring/service";
 import { slugify } from "./filters";
 
 const categorySchema = z.object({
@@ -32,6 +33,7 @@ export async function saveCategory(_: FormState, form: FormData): Promise<FormSt
       }
       // La dirección no cambia al renombrar, para no romper enlaces existentes.
       const row = id ? await tx.category.update({ where: { id }, data: values }) : await tx.category.create({ data: { ...values, slug } });
+      if (id) for (const c of await tx.course.findMany({ where: { category: { OR: [{ id }, { parentId: id }] } }, select: { id: true } })) await refresh(tx, c.id);
       await audit(tx, { actorId: admin.id, action: id ? "category.update" : "category.create", targetType: "Category", targetId: row.id, detail: { name: row.name } });
       return null;
     });

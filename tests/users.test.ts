@@ -13,7 +13,7 @@ const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: url }) }
 const add = (name: string, role: "USER" | "ADMIN" = "USER", extra = {}) =>
   db.user.create({ data: { name, email: `${name}@example.com`, role, emailVerified: true, ...extra } });
 
-beforeEach(async () => { await db.auditLog.deleteMany(); await db.user.deleteMany(); });
+beforeEach(async () => { await db.course.deleteMany(); await db.auditLog.deleteMany(); await db.user.deleteMany(); });
 afterAll(() => db.$disconnect());
 
 it("suspender cierra las sesiones y queda registrado", async () => {

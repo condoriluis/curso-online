@@ -5,6 +5,7 @@ import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { twoFactor } from "better-auth/plugins";
 import { env } from "@/env";
+import { refresh } from "@/modules/authoring/service";
 import { db } from "@/modules/db";
 import { sendMail } from "@/modules/mail";
 
@@ -55,6 +56,15 @@ function create() {
         : {},
     session: { expiresIn: 60 * 60 * 24 * 14, updateAge: 60 * 60 * 24 },
     databaseHooks: {
+      user: {
+        update: {
+          // El nombre del instructor forma parte del texto de búsqueda de sus cursos.
+          after: async (user) => {
+            const courses = await db.courseInstructor.findMany({ where: { userId: user.id }, select: { courseId: true } });
+            for (const c of courses) await db.$transaction((tx) => refresh(tx, c.courseId));
+          },
+        },
+      },
       session: {
         create: {
           before: async (session, ctx) => {

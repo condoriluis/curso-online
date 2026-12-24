@@ -44,6 +44,26 @@ enum LessonType {
   QUIZ
 }
 
+enum AssetKind {
+  IMAGE
+  VIDEO
+  FILE
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  RETURNED
+  WITHDRAWN
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  CANCELLED
+}
+
 enum ContentStatus {
   VISIBLE
   HIDDEN
@@ -69,6 +89,8 @@ model User {
   courses      CourseInstructor[]
   ratings      Rating[]
   auditLogs    AuditLog[]
+  assets       Asset[]
+  invitations  CourseInvitation[]
 
   @@index([createdAt])
 }
@@ -197,6 +219,13 @@ model Course {
   status         CourseStatus @default(DRAFT)
   featured       Boolean      @default(false)
   publishedAt    DateTime?
+  /// Cambios de un curso ya aprobado que esperan revisión
+  pendingTitle   String?
+  pendingPrice   Int?
+  coverId        String?      @unique
+  cover          Asset?       @relation("cover", fields: [coverId], references: [id], onDelete: SetNull)
+  trailerId      String?      @unique
+  trailer        Asset?       @relation("trailer", fields: [trailerId], references: [id], onDelete: SetNull)
   /// Título, subtítulo, categoría e instructores en minúsculas y sin tildes
   searchText     String       @default("")
   durationSec    Int          @default(0)
@@ -211,6 +240,9 @@ model Course {
   instructors CourseInstructor[]
   modules     Module[]
   ratings     Rating[]
+  assets      Asset[]            @relation("courseAssets")
+  reviews     CourseReview[]
+  invitations CourseInvitation[]
 
   @@index([status, publishedAt])
   @@index([categoryId])
@@ -240,18 +272,123 @@ model Module {
 }
 
 model Lesson {
-  id          String     @id @default(cuid())
+  id          String           @id @default(cuid())
   moduleId    String
-  module      Module     @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  module      Module           @relation(fields: [moduleId], references: [id], onDelete: Cascade)
   type        LessonType
   title       String
-  content     String     @default("")
-  durationSec Int        @default(0)
-  isPreview   Boolean    @default(false)
-  isRequired  Boolean    @default(true)
+  content     String           @default("")
+  durationSec Int              @default(0)
+  isPreview   Boolean          @default(false)
+  isRequired  Boolean          @default(true)
+  /// Una clase oculta no aparece en el temario público
+  isVisible   Boolean          @default(true)
   position    Int
+  videoId     String?          @unique
+  video       Asset?           @relation("lessonVideo", fields: [videoId], references: [id], onDelete: SetNull)
+  resources   LessonResource[]
+  quiz        Quiz?
 
   @@index([moduleId, position])
+}
+
+model Asset {
+  id        String    @id @default(cuid())
+  ownerId   String
+  owner     User      @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  courseId  String
+  course    Course    @relation("courseAssets", fields: [courseId], references: [id], onDelete: Cascade)
+  kind      AssetKind
+  name      String
+  mime      String
+  size      BigInt
+  createdAt DateTime  @default(now())
+
+  coverOf   Course?         @relation("cover")
+  trailerOf Course?         @relation("trailer")
+  videoOf   Lesson?         @relation("lessonVideo")
+  resource  LessonResource?
+
+  @@index([ownerId])
+  @@index([courseId])
+}
+
+model LessonResource {
+  id        String   @id @default(cuid())
+  lessonId  String
+  lesson    Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  assetId   String   @unique
+  asset     Asset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([lessonId])
+}
+
+model Quiz {
+  id          String     @id @default(cuid())
+  lessonId    String     @unique
+  lesson      Lesson     @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  passPct     Int        @default(70)
+  /// Vacío: intentos sin límite
+  maxAttempts Int?
+  shuffle     Boolean    @default(false)
+  questions   Question[]
+}
+
+model Question {
+  id          String   @id @default(cuid())
+  quizId      String
+  quiz        Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  text        String
+  explanation String   @default("")
+  position    Int
+  options     Option[]
+
+  @@index([quizId, position])
+}
+
+model Option {
+  id         String   @id @default(cuid())
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  text       String
+  isCorrect  Boolean  @default(false)
+  position   Int
+
+  @@index([questionId, position])
+}
+
+model CourseReview {
+  id          String       @id @default(cuid())
+  courseId    String
+  course      Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  /// Verdadero si el curso ya estaba aprobado y solo cambian título o precio
+  isChange    Boolean      @default(false)
+  status      ReviewStatus @default(PENDING)
+  note        String       @default("")
+  comments    String       @default("")
+  submittedBy String?
+  reviewedBy  String?
+  reviewedAt  DateTime?
+  createdAt   DateTime     @default(now())
+
+  @@index([status, createdAt])
+  @@index([courseId, createdAt])
+}
+
+model CourseInvitation {
+  id          String           @id @default(cuid())
+  courseId    String
+  course      Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sharePct    Int
+  status      InvitationStatus @default(PENDING)
+  respondedAt DateTime?
+  createdAt   DateTime         @default(now())
+
+  @@index([userId, status])
+  @@index([courseId])
 }
 
 model Rating {

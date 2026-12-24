@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canApplyAsInstructor, canTeach, canUseAdmin, canViewCourse, safeNext, type Actor } from "@/modules/auth/policy";
+import { canApplyAsInstructor, canTeach, canUseAdmin, canViewAsset, canViewCourse, safeNext, type Actor } from "@/modules/auth/policy";
 
 const actor = (x: Partial<Actor> = {}): Actor => ({ id: "a", role: "USER", status: "ACTIVE", twoFactorEnabled: false, isInstructor: false, ...x });
 const admin = actor({ role: "ADMIN", twoFactorEnabled: true });
@@ -21,6 +21,19 @@ describe("permisos", () => {
     expect(canViewCourse(actor({ isInstructor: true, status: "SUSPENDED" }), draft)).toBe(false);
     expect(canViewCourse(admin, draft)).toBe(true);
     expect(canViewCourse(null, { ...draft, status: "PUBLISHED" })).toBe(true);
+  });
+  it("un archivo de pago solo lo ven quienes editan el curso", () => {
+    const course = { status: "PUBLISHED", instructorIds: ["a"] };
+    const none = { course, isCover: false, isTrailer: false, lesson: { isPreview: false, isVisible: true } };
+    expect(canViewAsset(null, none)).toBe(false);
+    expect(canViewAsset(actor(), none)).toBe(false);
+    expect(canViewAsset(actor({ isInstructor: true }), none)).toBe(true);
+    expect(canViewAsset(actor({ id: "b", isInstructor: true }), none)).toBe(false);
+    expect(canViewAsset(admin, none)).toBe(true);
+    expect(canViewAsset(null, { ...none, lesson: { isPreview: true, isVisible: true } })).toBe(true);
+    expect(canViewAsset(null, { ...none, lesson: { isPreview: true, isVisible: false } })).toBe(false);
+    expect(canViewAsset(null, { ...none, isCover: true })).toBe(true);
+    expect(canViewAsset(null, { ...none, isCover: true, course: { ...course, status: "DRAFT" } })).toBe(false);
   });
   it("no admite solicitudes duplicadas ni de instructores", () => {
     expect(canApplyAsInstructor(actor(), false)).toBe(true);

@@ -37,13 +37,14 @@ En móvil el temario se abre como panel y el video queda fijo arriba.
 | Ruta | Contenido y acciones |
 |---|---|
 | `/instructor` | Ventas del mes, alumnos nuevos, preguntas sin responder, estado de cursos |
-| `/instructor/cursos` | Lista con estado; crear, duplicar y archivar |
+| `/instructor` (cursos) | Lista con estado; crear, duplicar, archivar y responder invitaciones |
+| `/instructor/perfil` | Presentación pública |
 | `/instructor/cursos/[id]` | Pestañas: datos, temario, precio, instructores, vista previa y envío a revisión con lista de requisitos |
 | `/instructor/alumnos` | Progreso por curso |
 | `/instructor/preguntas` | Bandeja con filtros y respuesta |
 | `/instructor/ganancias` | Saldos, movimientos y retiros |
 
-Para enviar a revisión: portada, descripción, categoría, al menos un módulo con lección, videos procesados y precio.
+Los borradores se guardan solos; los cursos publicados, con un botón. Para enviar a revisión: subtítulo, descripción, dos resultados de aprendizaje, al menos una clase visible y todas las visibles completas. La portada es opcional: sin imagen se muestra el temario.
 
 ## Administrador
 | Ruta | Contenido y acciones |
@@ -51,7 +52,8 @@ Para enviar a revisión: portada, descripción, categoría, al menos un módulo 
 | `/admin` | Ingresos, suscripciones activas, altas, pendientes por atender |
 | `/admin/usuarios` | Buscar, detalle, rol, suspender, cerrar sesiones, inscribir |
 | `/admin/instructores` | Solicitudes, comisión y suspensión |
-| `/admin/cursos` | Cola de revisión, comentarios, destacados y archivado |
+| `/admin/cursos` | Cola de revisión y destacados |
+| `/admin/cursos/[id]` | Requisitos, clases, cambios propuestos, decisión con comentarios, historial y archivado |
 | `/admin/categorias` | Árbol y orden |
 | `/admin/pedidos` | Filtros, detalle, comprobantes y reembolsos |
 | `/admin/suscripciones` | Planes, estados, cobros fallidos |
