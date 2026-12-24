@@ -12,7 +12,11 @@ export default defineConfig({
   retries: 0,
   reporter: "list",
   use: { baseURL: "http://localhost:3100", locale: "es", actionTimeout: 10_000 },
-  projects: [{ name: "escritorio", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    { name: "escritorio", testIgnore: "site.spec.ts", use: { ...devices["Desktop Chrome"] } },
+    // Cambia el logo y las páginas de todo el sitio: a la vez que las demás, les quitaría recursos a medio cargar.
+    { name: "sitio", testMatch: "site.spec.ts", dependencies: ["escritorio"], use: { ...devices["Desktop Chrome"] } },
+  ],
   webServer: {
     command: "npx tsx e2e/prepare.ts && npx next start -p 3100",
     url: "http://localhost:3100/robots.txt",

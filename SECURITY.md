@@ -11,7 +11,7 @@ No abras un issue público. En GitHub, entra en **Security → Report a vulnerab
 | Ver clases sin pagar | Cada archivo se entrega tras comprobar el acceso | `e2e/learning.spec.ts` |
 | Pagar menos o cobrar dos veces | Precio calculado en el servidor, transacciones y restricciones en la base | `tests/sales.test.ts`, `tests/earnings.test.ts` |
 | Negar una acción | Registro de auditoría de toda acción sensible | Pruebas de cada servicio |
-| Inyectar código | Consultas parametrizadas, texto sin HTML, política de contenido estricta | `e2e/earnings.spec.ts` |
+| Inyectar código | Consultas parametrizadas, texto sin HTML, política de contenido estricta | `e2e/site.spec.ts` |
 | Subir archivos dañinos | Tipo reconocido por el contenido, tamaño limitado, imágenes vueltas a codificar | `tests/files.test.ts` |
 | Robar cuentas bancarias | Cifradas; la persona recibe un aviso si cambian | `tests/earnings.test.ts` |
 | Perder datos | Copia diaria y restauración probada en cada cambio | Trabajo `despliegue` de GitHub |
