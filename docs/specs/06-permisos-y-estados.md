@@ -1,0 +1,55 @@
+# 06 · Permisos y estados
+
+Lo no permitido aquí se rechaza. La comprobación ocurre en el servidor; ocultar un botón no cuenta.
+
+## Permisos
+| Acción | Visitante | Usuario | Instructor | Admin |
+|---|---|---|---|---|
+| Ver catálogo, fichas y muestras | Sí | Sí | Sí | Sí |
+| Ver lección de pago | No | Con acceso | Sus cursos o con acceso | Sí |
+| Comprar o suscribirse | No | Sí | Sí | Sí |
+| Reseñar | No | Con acceso | Con acceso, nunca su curso | No |
+| Preguntar en una lección | No | Con acceso | Sus cursos o con acceso | Sí |
+| Publicar en el foro | No | Correo verificado | Sí | Sí |
+| Crear y editar cursos | No | No | Solo suyos | Sí |
+| Publicar un curso | No | No | Lo envía a revisión | Sí |
+| Cambiar reparto entre instructores | No | No | Titular, con aceptación del otro | Sí |
+| Ver alumnos | No | No | De sus cursos, sin correo | Sí |
+| Ver ventas | No | No | Las suyas | Todas |
+| Pedir retiro | No | Recompensas | Sí | No |
+| Aprobar retiros y reembolsos | No | No | No | Sí |
+| Usuarios, planes, cupones, ajustes | No | No | No | Sí |
+| Ver auditoría | No | No | No | Sí |
+
+Un coinstructor edita contenido, pero no precio, reparto ni archivado. Un administrador no puede quitarse el rol si es el último.
+
+## Acceso a una lección
+Se concede si se cumple alguna condición:
+1. Es muestra y el curso está publicado.
+2. El usuario tiene una compra, inscripción gratuita o manual vigente.
+3. Tiene suscripción con acceso y el curso está incluido.
+4. Es instructor del curso o administrador.
+
+## Estados
+| Entidad | Transiciones |
+|---|---|
+| Curso | borrador → en revisión → publicado o devuelto; devuelto → en revisión; publicado → archivado → publicado |
+| Pedido | pendiente → pagado, vencido o cancelado; pagado → reembolsado |
+| Pago manual | esperando comprobante → en revisión → aprobado o rechazado; rechazado → en revisión |
+| Suscripción | pendiente → activa; activa → en gracia → activa o vencida; activa → cancelada al final → vencida |
+| Retiro | solicitado → aprobado → pagado; solicitado → rechazado |
+| Solicitud de instructor | enviada → aprobada o rechazada |
+| Recompensa | pendiente → disponible o anulada |
+
+Cualquier otra transición es un error y no cambia nada.
+
+## Casos límite
+- **Cambios en un curso publicado:** textos y lecciones nuevas salen al guardar; precio y título vuelven a revisión sin retirar el curso.
+- **Lección nueva tras completar:** el certificado emitido sigue válido.
+- **Comprar un curso ya adquirido:** se bloquea antes de pagar. Si está suscrito, se informa y se permite.
+- **Pago recibido de un pedido vencido:** se acredita y se concede el acceso.
+- **Monto o moneda distintos:** no se concede acceso; pasa a revisión manual.
+- **Cupón agotado durante el checkout:** se recalcula y se pide confirmar el nuevo total.
+- **Reembolso con saldo ya retirado:** el saldo queda negativo y se compensa con ventas futuras.
+- **Instructor suspendido:** sus cursos dejan de venderse; los alumnos conservan el acceso.
+- **Quiz sin intentos:** el instructor puede conceder uno adicional.
