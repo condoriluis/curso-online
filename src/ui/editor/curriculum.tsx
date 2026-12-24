@@ -106,7 +106,7 @@ function ModuleHeader({ course, module: m, index, locked, handle, children }: { 
         </form>
       ) : (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          {handle}<span className="num font-display text-xl text-action">{String(index + 1).padStart(2, "0")}</span>
+          {handle}<span className="num font-display text-xl text-action">{index + 1}</span>
           <h2 className="min-w-0 flex-1 text-xl">{m.title}</h2>
           {!locked && <div className="flex items-center"><button type="button" className="px-2 py-1.5 text-sm font-semibold hover:text-action" onClick={() => setEditing(true)}>Renombrar</button>
             {!m.lessons.length && <button type="button" disabled={pending} className="px-2 py-1.5 text-sm font-semibold text-danger" onClick={() => act(() => a.deleteModule(course, m.id))}>Eliminar</button>}{children}</div>}

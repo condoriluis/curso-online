@@ -1,13 +1,13 @@
 # 03 · UX/UI
 
-## Dirección: "cuaderno de taller"
-Una identidad editorial y práctica en lugar de la plantilla habitual de academia online (degradados morados, tarjetas idénticas, ilustraciones de stock).
+## Dirección: "tejido"
+Una identidad propia y boliviana en lugar de la plantilla habitual de academia online (degradados morados, tarjetas idénticas, ilustraciones de stock).
 
-- **Color:** fondo claro neutro, tinta casi negra, un verde profundo como color de marca y un ámbar solo para progreso y logros.
-- **Tipografía:** una grotesca con carácter para títulos y una sans muy legible para texto e interfaz, alojadas localmente.
-- **Forma:** retícula visible, líneas finas, radios pequeños, casi sin sombras.
-- **Elemento propio:** el *índice del curso*. El temario numerado aparece como motivo en la portada, la ficha, el reproductor y el certificado.
-- **Imagen:** capturas reales de lo que se construye en cada curso y fotos reales de instructores.
+- **Elemento propio:** el *tejido*. Cada curso tiene un patrón de puntos inspirado en los aguayos y las fachadas de El Alto. Sale de la dirección del curso (`src/modules/catalog/weave.ts`): siempre es el mismo y no pesa como una foto. Aparece en tarjetas, portadas, certificado y pie. Una portada subida lo reemplaza.
+- **Color:** fondo blanco, tinta casi negra y verde profundo de marca. Cada categoría principal tiene su color de portada y sus hilos: verde, índigo, fucsia o terracota. El amarillo se reserva para la acción principal sobre fondos oscuros.
+- **Tipografía:** Archivo ancha y pesada para títulos; Figtree para texto e interfaz. Alojadas localmente.
+- **Forma:** bloques de color a todo el ancho en lo público; líneas finas y mucho blanco en los paneles. Radios pequeños; sombra solo en lo que flota sobre un tejido.
+- **Imagen:** la portada real del curso si su instructor la sube. Nada de fotos de stock.
 - **Movimiento:** breve y funcional; respeta la preferencia de movimiento reducido.
 - **Temas:** claro y oscuro; el video y el temario de la sala de estudio son siempre oscuros; el texto de la clase sigue el tema elegido.
 

@@ -9,7 +9,7 @@ test("buscar sin tildes, filtrar y abrir una muestra", async ({ page }) => {
 
   await page.goto("/cursos");
   await page.getByLabel("Precio").selectOption("gratis");
-  await page.getByRole("button", { name: "Aplicar filtros" }).click();
+  await page.getByRole("button", { name: "Aplicar" }).click();
   await expect(page.getByText("1 curso", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Publica tu primera web desde cero" }).click();
   await page.getByRole("link", { name: "Ver clase de muestra" }).click();

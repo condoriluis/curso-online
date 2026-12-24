@@ -15,3 +15,4 @@
 | Saldo pendiente | Ganancia aún dentro del plazo de reembolso |
 | Retiro | Transferencia del saldo disponible a la cuenta del instructor |
 | Administrador | Persona con ese rol y la verificación en dos pasos activa |
+| Tejido | Patrón propio de cada curso; es su portada mientras no se suba una |

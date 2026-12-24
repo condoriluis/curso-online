@@ -8,6 +8,7 @@ import { normalizeCode } from "@/modules/learning/rules";
 import { site } from "@/modules/site/queries";
 import { CopyLink } from "@/ui/learn/buttons";
 import { buttonClass, ButtonLink, Notice } from "@/ui/kit";
+import { Weave } from "@/ui/weave";
 
 type Props = { params: Promise<{ codigo: string }> };
 const find = cache((code: string) => db.certificate.findUnique({ where: { code } }));
@@ -26,7 +27,7 @@ export default async function CertificatePage({ params }: Props) {
     <div className="wrap max-w-5xl py-10 lg:py-14">
       <Notice ok={!c.revokedAt}>{c.revokedAt ? `Este certificado fue revocado el ${date(c.revokedAt)} y ya no es válido.` : `Certificado auténtico, emitido por ${(await site()).name}.`}</Notice>
       <article className="mt-7 grid overflow-hidden rounded-md border border-line bg-panel sm:grid-cols-[4.5rem_1fr]">
-        <div aria-hidden className="cover max-sm:h-4" data-tone="0" />
+        <div aria-hidden className="cover overflow-hidden max-sm:h-8" data-tone="0"><Weave seed={c.code} tone={0} cols={10} rows={26} className="size-full" /></div>
         <div className="p-7 sm:p-12">
           <h1 className="font-sans text-base font-normal tracking-normal text-soft">Certificado de finalización</h1>
           <p className="mt-6 break-words font-display text-[clamp(2.2rem,6vw,3.6rem)] font-bold leading-none tracking-tight">{c.studentName}</p>

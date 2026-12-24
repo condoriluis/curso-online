@@ -7,7 +7,8 @@ import { currentUser } from "@/modules/auth/session";
 import { levels } from "@/modules/catalog/filters";
 import { getCourse } from "@/modules/catalog/queries";
 import { date, duration, money, plural } from "@/modules/format";
-import { Stars, tone } from "@/ui/course";
+import { CourseCover, Stars, tone } from "@/ui/course";
+import { Cover } from "@/ui/weave";
 import { lessonTypes } from "@/ui/editor/lesson-types";
 import { canEdit } from "@/modules/authoring/service";
 import { myEnrollment } from "@/modules/learning/queries";
@@ -55,20 +56,19 @@ export default async function CoursePage({ params }: Props) {
     <article>
       {c.status === "PUBLISHED" && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />}
       {c.status !== "PUBLISHED" && <p className="bg-tint py-3 text-center">Vista previa: este curso no está publicado y solo lo ven sus instructores y administradores.</p>}
-      <header className="cover" data-tone={tone(c.category)}>
-        <div className="wrap py-10 lg:py-16">
+      <Cover tone={tone(c.category)} seed={c.slug} tall>
           <Link href={`/categorias/${c.category.slug}`} className="underline underline-offset-4">{c.category.name}</Link>
-          <h1 className="mt-3 max-w-4xl text-[clamp(2.3rem,5.5vw,4rem)] leading-[1.02]">{c.title}</h1>
+          <h1 className="mt-3 max-w-4xl text-[clamp(2.3rem,5vw,3.9rem)] leading-none">{c.title}</h1>
           <p className="mt-4 max-w-2xl text-lg text-white/90 sm:text-xl">{c.subtitle}</p>
           <p className="mt-6">Con {c.instructors.map((i, n) => (
             <span key={i.userId}>{n > 0 && " y "}{i.user.instructor?.status === "ACTIVE" ? <Link className="font-semibold underline underline-offset-4" href={`/instructores/${i.user.instructor.slug}`}>{i.user.name}</Link> : i.user.name}</span>
           ))}</p>
-        </div>
-      </header>
+      </Cover>
 
       <div className="wrap grid gap-12 py-10 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-16 lg:py-14">
-        <aside aria-label="Resumen del curso" className="lg:order-2">
-          <div className="rounded-md border border-line bg-panel p-6 lg:sticky lg:top-6">
+        <aside aria-label="Resumen del curso" className="lg:relative lg:order-2 lg:-mt-40">
+          <div className="rounded-md border border-line bg-panel p-6 lg:shadow-[0_12px_40px_-12px_rgb(0_0_0/0.35)] lg:sticky lg:top-6">
+            {c.coverId && <CourseCover course={c} className="-mt-6 mb-6 -ml-6 aspect-[16/10] w-[calc(100%+3rem)] max-w-none rounded-t-md" />}
             <p className="num font-display text-4xl font-bold">{money(c.price, c.currency)}</p>
             {c.price > 0 && <p className="mt-1 text-soft">{sales.sellCourses ? "Pago único, acceso permanente" : "Disponible con la suscripción"}</p>}
             <div className="mt-5">{standing === "ACTIVE" ? <ButtonLink className="w-full" href={`/aprender/${c.slug}`}>Continuar el curso</ButtonLink>
@@ -102,12 +102,12 @@ export default async function CoursePage({ params }: Props) {
               {c.modules.map((m, i) => (
                 <details key={m.id} open={i === 0} className="group border-b border-line">
                   <summary className="num flex items-baseline gap-4 py-4 sm:gap-6">
-                    <span className="font-display text-xl text-action">{String(i + 1).padStart(2, "0")}</span>
+                    <span className="w-6 font-display text-2xl font-bold text-action">{i + 1}</span>
                     <h3 className="flex-1 text-xl">{m.title}</h3>
                     <span className="text-sm text-soft">{plural(m.lessons.length, "clase", "clases")}</span>
                     <span aria-hidden className="text-xl text-action group-open:rotate-45">+</span>
                   </summary>
-                  <ul className="num pb-4 sm:pl-12">
+                  <ul className="num pb-4 pl-10 sm:pl-12">
                     {m.lessons.map((l) => (
                       <li key={l.id} className="flex items-baseline justify-between gap-4 py-2">
                         <span>{l.isPreview || editor ? <Link className="link" href={`/cursos/${c.slug}/muestra/${l.id}`}>{l.title}</Link> : l.title}{l.isPreview && <span className="ml-3"><Tag strong>Muestra</Tag></span>}</span>

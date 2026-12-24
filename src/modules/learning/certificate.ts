@@ -1,3 +1,4 @@
+import { THREADS, weave } from "@/modules/catalog/weave";
 import "server-only";
 import path from "node:path";
 import PDFDocument from "pdfkit";
@@ -17,7 +18,7 @@ export async function certificatePdf(c: Data, url: string, brand: { name: string
   doc.on("data", (d: Buffer) => chunks.push(d));
   const end = new Promise<Buffer>((resolve, reject) => { doc.on("end", () => resolve(Buffer.concat(chunks))); doc.on("error", reject); });
 
-  doc.registerFont("display", font("bricolage-grotesque", "latin", 700)).registerFont("display-ext", font("bricolage-grotesque", "latin-ext", 700));
+  doc.registerFont("display", font("archivo", "latin", 700)).registerFont("display-ext", font("archivo", "latin-ext", 700));
   doc.registerFont("text", font("figtree", "latin", 400)).registerFont("text-ext", font("figtree", "latin-ext", 400));
   // Las letras latinas menos comunes (ő, ș, ł) vienen en otro archivo de la fuente.
   const runs = (s: string) => s.normalize("NFC").match(/[\u0100-\u024F\u1E00-\u1EFF]+|[^\u0100-\u024F\u1E00-\u1EFF]+/g) ?? [""];
@@ -47,8 +48,12 @@ export async function certificatePdf(c: Data, url: string, brand: { name: string
   }
 
   const { width: W, height: H } = doc.page, ink = "#14201b", soft = "#53615a", green = palette(brand.color).light.action;
-  doc.rect(0, 0, W, H).fill("#f4f6f4");
+  doc.rect(0, 0, W, H).fill("#ffffff");
   doc.rect(0, 0, 210, H).fill(green);
+  // El mismo tejido que muestra la página del certificado, en el borde de la franja.
+  doc.save().translate(194, 0).scale(4);
+  weave(c.code, 4, Math.ceil(H / 4)).forEach((d, i) => { if (d) doc.path(d).fill(THREADS[0]![i]!); });
+  doc.restore();
   doc.strokeColor("#ffffff").lineWidth(5);
   for (const [i, w] of [56, 40, 48].entries()) { const y = 62 + i * 17; doc.moveTo(48, y).lineTo(58, y).stroke().moveTo(66, y).lineTo(66 + w, y).stroke(); }
   block(brand.name, "display", 17, 9, 48, 120, 140, 2, "#ffffff");

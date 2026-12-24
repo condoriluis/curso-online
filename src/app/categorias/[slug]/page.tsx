@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { catalogUrl, parseFilters, type RawParams } from "@/modules/catalog/filters";
 import { categoryTree, searchCourses } from "@/modules/catalog/queries";
-import { CourseCard } from "@/ui/course";
+import { Cover } from "@/ui/weave";
+import { CourseCard, tone } from "@/ui/course";
 import { ButtonLink, Empty, Pager } from "@/ui/kit";
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<RawParams> };
@@ -28,16 +29,18 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   const { pagina } = parseFilters(await searchParams);
   const result = await searchCourses({ categoria: category.slug, orden: "recientes", pagina, q: undefined });
   return (
-    <div className="wrap py-10 lg:py-14">
-      {category.parent && <Link className="link text-soft" href={`/categorias/${category.parent.slug}`}>{category.parent.name}</Link>}
-      <h1 className="mt-1 text-4xl sm:text-5xl">{category.name}</h1>
-      {category.description && <p className="mt-3 text-lg text-soft">{category.description}</p>}
+    <><Cover tone={tone(category)} seed={category.slug}>
+      {category.parent && <Link className="underline underline-offset-4" href={`/categorias/${category.parent.slug}`}>{category.parent.name}</Link>}
+      <h1 className="mt-2 text-4xl sm:text-6xl">{category.name}</h1>
+      {category.description && <p className="mt-4 text-lg text-white/90">{category.description}</p>}
+      </Cover>
+    <div className="wrap py-8 lg:py-10">
       {category.children.length > 0 && (
-        <ul className="mt-6 flex flex-wrap gap-2">
+        <ul className="mb-8 flex flex-wrap gap-2">
           {category.children.map((c) => <li key={c.id}><ButtonLink small kind="secondary" href={`/categorias/${c.slug}`}>{c.name}</ButtonLink></li>)}
         </ul>
       )}
-      <div className="mt-10">
+      <div>
         {result.total ? (
           <div className="grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">{result.courses.map((c) => <CourseCard key={c.id} course={c} heading="h2" />)}</div>
         ) : (
@@ -45,6 +48,6 @@ export default async function CategoryPage({ params, searchParams }: Props) {
         )}
         <Pager page={result.page} pages={result.pages} url={(p) => catalogUrl({ pagina: p }, `/categorias/${category.slug}`)} />
       </div>
-    </div>
+    </div></>
   );
 }

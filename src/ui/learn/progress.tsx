@@ -19,7 +19,7 @@ export function Syllabus({ slug, modules, current, done }: { slug: string; modul
     <ol>
       {modules.map((m, i) => (
         <li key={m.id} className="border-t border-line pb-3 pt-4 first:border-0">
-          <h3 className="num flex gap-3 px-3 text-lg"><span className="text-action">{String(i + 1).padStart(2, "0")}</span>{m.title}</h3>
+          <h3 className="num flex gap-3 px-3 text-lg"><span className="text-action">{i + 1}</span>{m.title}</h3>
           <ol className="mt-2">{m.lessons.map((l) => (
             <li key={l.id}><Link href={`/aprender/${slug}/${l.id}`} aria-current={l.id === current ? "page" : undefined} className="flex gap-3 rounded-md px-3 py-2 hover:bg-tint aria-[current=page]:bg-tint aria-[current=page]:font-semibold">
               <span className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border ${done.has(l.id) ? "border-progress bg-progress text-page" : "border-field"}`}>{done.has(l.id) && <Check aria-label="Completada:" className="size-3.5" strokeWidth={3} />}</span>
