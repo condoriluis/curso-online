@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: c.subtitle,
     alternates: { canonical: `/cursos/${c.slug}` },
     openGraph: { title: c.title, description: c.subtitle, url: `/cursos/${c.slug}`, ...(c.coverId && { images: [`/api/archivos/${c.coverId}`] }) },
-    robots: c.status === "PUBLISHED" ? undefined : { index: false },
+    robots: c.status === "PUBLISHED" && c.instructors.some((i) => i.isOwner && i.user.status === "ACTIVE") ? undefined : { index: false },
   };
 }
 
@@ -43,6 +43,7 @@ export default async function CoursePage({ params }: Props) {
   const open = c.price > 0 && canSell(sales) && sales.sellCourses, included = c.price > 0 && c.inSubscription;
   const subscribed = Boolean(sub) && sub!.state !== "ENDED";
   const preview = c.modules.flatMap((m) => m.lessons).find((l) => l.isPreview);
+  const closed = c.instructors.find((i) => i.isOwner)?.user.status !== "ACTIVE";
   const url = `${env().APP_URL}/cursos/${c.slug}`;
   const data = {
     "@context": "https://schema.org", "@type": "Course", name: c.title, description: c.subtitle, url, inLanguage: "es",
@@ -73,11 +74,12 @@ export default async function CoursePage({ params }: Props) {
             <div className="mt-5">{standing === "ACTIVE" ? <ButtonLink className="w-full" href={`/aprender/${c.slug}`}>Continuar el curso</ButtonLink>
               : editor ? <ButtonLink className="w-full" kind="secondary" href={c.lessonCount ? `/aprender/${c.slug}` : `/instructor/cursos/${c.id}`}>{c.lessonCount ? "Ver como alumno" : "Abrir editor"}</ButtonLink>
               : standing === "REVOKED" ? <p className="text-soft">Se retiró tu acceso a este curso. Escribe a la administración para recuperarlo.</p>
+              : closed ? <p className="text-soft">Este curso ya no admite alumnos nuevos.</p>
               : included && subscribed ? <StartIncluded course={c.id} slug={c.slug} />
               : c.price > 0 ? (open ? (user ? <Buy course={c.id} /> : <ButtonLink className="w-full" href={`/ingresar?next=/cursos/${c.slug}`}>Ingresar para comprar</ButtonLink>) : sales.sellCourses ? <p className="text-soft">Las compras abren pronto.</p> : <ButtonLink className="w-full" href="/planes">Ver planes para estudiarlo</ButtonLink>)
               : user ? <Enroll course={c.id} /> : <ButtonLink className="w-full" href={`/ingresar?next=/cursos/${c.slug}`}>Ingresar para inscribirme</ButtonLink>}</div>
             {standing === "LAPSED" && <p className="mt-3 text-sm">Tu suscripción terminó. Tu avance sigue guardado.</p>}
-            {included && !subscribed && !editor && standing !== "ACTIVE" && plans.length > 0 && <p className="mt-3 text-sm text-soft">También está incluido en <Link className="link" href="/planes">la suscripción</Link>.</p>}
+            {included && !closed && !subscribed && !editor && standing !== "ACTIVE" && plans.length > 0 && <p className="mt-3 text-sm text-soft">También está incluido en <Link className="link" href="/planes">la suscripción</Link>.</p>}
             {preview && standing !== "ACTIVE" && <ButtonLink className="mt-3 w-full" kind={c.price > 0 && !open ? "primary" : "secondary"} href={`/cursos/${c.slug}/muestra/${preview.id}`}>Ver clase de muestra</ButtonLink>}
             <dl className="num mt-5 border-t border-line">
               {[["Nivel", levels[c.level]], ["Clases", c.lessonCount], ["Duración", duration(c.durationSec)]].map(([k, v]) => (

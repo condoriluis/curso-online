@@ -65,7 +65,7 @@ Los borradores se guardan solos; los cursos publicados, con un botón. Para envi
 | `/admin/retiros` | Pagar o rechazar, saldos de todos y retiros resueltos |
 | `/admin/retiros/[usuario]` | Saldo, comisión propia, movimientos y ajustes |
 | `/admin/cupones` | Crear, pausar y ver usos |
-| `/admin/moderacion` | Reportes, reseñas, preguntas y respuestas; el foro en la fase 7 |
+| `/admin/moderacion` | Reportes, reseñas, preguntas y respuestas; el foro si se construye |
 | `/admin/contenido` | Marca, páginas, inicio, preguntas frecuentes, contacto y redes |
 | `/admin/reportes` | Ventas por período, curso e instructor; exportar CSV |
 | `/admin/ajustes` | QR, cuenta bancaria, comisión, plazos, retiro mínimo y venta de cursos sueltos |

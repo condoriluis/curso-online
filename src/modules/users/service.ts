@@ -11,8 +11,8 @@ export async function changeUser(db: PrismaClient, actorId: string, targetId: st
     const admins = await tx.$queryRaw<{ id: string }[]>`
       SELECT "id" FROM "User" WHERE "role" = 'ADMIN' AND "status" = 'ACTIVE' ORDER BY "id" FOR UPDATE`;
     if (!admins.some((a) => a.id === actorId)) throw new RuleError("Ya no tienes permiso para hacer este cambio.");
-    const target = await tx.user.findUnique({ where: { id: targetId }, select: { role: true, status: true, emailVerified: true } });
-    if (!target) throw new RuleError("Esa cuenta ya no existe.");
+    const target = await tx.user.findUnique({ where: { id: targetId }, select: { role: true, status: true, emailVerified: true, deletedAt: true } });
+    if (!target || target.deletedAt) throw new RuleError("Esa cuenta ya no existe.");
     if (change === "make-admin" && (!target.emailVerified || target.status !== "ACTIVE"))
       throw new RuleError("La cuenta debe estar activa y con el correo confirmado.");
 

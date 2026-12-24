@@ -33,7 +33,11 @@ test("un instructor pide un retiro, administración lo paga y el saldo cuadra", 
 
   await signInAdmin(admin, "finanzas@example.com");
   await admin.getByRole("link", { name: /Retiros por pagar/ }).click();
+  await expect(admin.getByText("4010-55")).toHaveCount(0);
+  await admin.getByRole("button", { name: "Empezar pago" }).click();
   await expect(admin.getByText("4010-55")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Lo estamos transfiriendo")).toBeVisible();
   await expect(admin.getByText("Confirma con la persona antes de pagar")).toBeVisible();
   await admin.getByRole("button", { name: "Marcar como pagado" }).click();
   await expect(admin.getByText("Escribe la referencia de la transferencia.")).toBeVisible();

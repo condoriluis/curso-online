@@ -90,6 +90,8 @@ model User {
   role             Role          @default(USER)
   status           AccountStatus @default(ACTIVE)
   twoFactorEnabled Boolean?      @default(false)
+  /// La persona eliminó su cuenta: quedan las ventas, sin sus datos
+  deletedAt        DateTime?
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
 
@@ -565,6 +567,8 @@ model Thread {
   answered  Boolean       @default(false)
   resolved  Boolean       @default(false)
   status    ContentStatus @default(VISIBLE)
+  /// Lo ocultó administración: quien enseña no puede volver a mostrarlo
+  hiddenByAdmin Boolean @default(false)
   createdAt DateTime      @default(now())
   replies   Reply[]
 
@@ -581,6 +585,8 @@ model Reply {
   body         String
   isInstructor Boolean       @default(false)
   status       ContentStatus @default(VISIBLE)
+  /// Lo ocultó administración: quien enseña no puede volver a mostrarlo
+  hiddenByAdmin Boolean @default(false)
   createdAt    DateTime      @default(now())
 
   @@index([threadId, createdAt])
@@ -944,6 +950,8 @@ model Payout {
   details     String
   /// Referencia de la transferencia o motivo del rechazo
   comments    String       @default("")
+  /// Administración empezó a transferir: ya no se puede cancelar
+  startedAt   DateTime?
   processedBy String?
   processedAt DateTime?
   createdAt   DateTime     @default(now())

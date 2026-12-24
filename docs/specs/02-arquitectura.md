@@ -68,7 +68,8 @@ El acceso a una lección se decide en una sola función: muestra gratuita, compr
 - La cuenta bancaria de cada instructor se cifra con AES-256-GCM y una clave derivada de `AUTH_SECRET`. Si ese secreto cambia, hay que volver a escribir las cuentas.
 - Los CSV neutralizan las celdas que una hoja de cálculo tomaría por fórmulas.
 - Secretos solo en variables de entorno. **El repositorio es público**: ni claves, ni datos reales, ni volcados.
-- Exportación y eliminación de cuenta, conservando los registros contables exigidos.
+- Cada persona descarga sus datos y elimina su cuenta, con una sesión de menos de 30 minutos. Las ventas se conservan, sin su nombre ni su correo.
+- Administrar exige entrar con contraseña y dos pasos: Google no sirve para esas cuentas.
 
 ## Calidad
 - Core Web Vitals en verde en inicio, catálogo y ficha.
@@ -80,14 +81,14 @@ El acceso a una lección se decide en una sola función: muestra gratuita, compr
 | Trabajo | Frecuencia |
 |---|---|
 | Enviar correos y avisos, con reintentos | Al encolarse |
-| `npm run jobs`: vencer pedidos, recordar renovaciones, repartir suscripciones y enviar el resumen diario a administración | Cada hora |
+| `npm run jobs`: vencer pedidos, recordar renovaciones, repartir suscripciones, enviar el resumen diario, borrar sesiones, códigos, avisos de hace un año y subidas a medias | Cada hora |
 | Conciliar pagos pendientes, cuando haya pasarela | Cada 15 minutos |
-| Borrar subidas abandonadas y sesiones vencidas | Diario |
+| `scripts/respaldo.sh`: copia de la base y de los archivos | Diario |
 
 Todos se pueden repetir sin duplicar efectos y se ponen al día si no corrieron. Los saldos se liberan solos: cada asiento lleva su fecha de disponibilidad.
 
 ## Operación
 - Entornos separados: local, prueba y producción, con claves distintas.
 - Registros estructurados sin contraseñas, tokens ni datos de tarjeta.
-- Alertas por errores, webhooks fallidos y cola atrasada; ruta de estado para monitoreo.
+- `/api/salud` para el monitoreo. Despliegue, copias y restauración: [operación](../operacion.md).
 - Las migraciones se aplican antes de publicar y son compatibles con la versión anterior.

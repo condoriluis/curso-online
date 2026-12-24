@@ -37,7 +37,7 @@ Se concede si se cumple alguna condición:
 | Pedido | pendiente → pagado, vencido o cancelado; pagado → reembolsado |
 | Pago manual | esperando comprobante → en revisión → aprobado o rechazado; rechazado → en revisión |
 | Suscripción | activa → en gracia → activa o terminada; activa → cancelada → terminada en su fecha; pagar otro período la reactiva |
-| Retiro | solicitado → pagado, rechazado o cancelado por quien lo pidió |
+| Retiro | solicitado → en pago → pagado; solicitado o en pago → rechazado; solicitado → cancelado por quien lo pidió |
 | Reporte | abierto → descartado o contenido oculto |
 | Solicitud de instructor | enviada → aprobada o rechazada |
 | Recompensa | pendiente → disponible o anulada |
@@ -51,12 +51,13 @@ Cualquier otra transición es un error y no cambia nada.
 - **Tiempo de estudio:** minutos vistos en los videos; en lecturas, archivos y cuestionarios, la duración indicada al completarlos, con un máximo de 30 minutos.
 - **Mes sin estudio:** su monto pasa al mes siguiente. Si nunca estudia, queda en la plataforma.
 - **Reembolso:** revierte todo lo asentado por esa compra y detiene los repartos siguientes.
-- **Retiro:** uno abierto por persona, desde el mínimo configurado. El monto queda reservado y se descuenta al marcarlo pagado. Si el saldo bajó mientras tanto, no se puede pagar.
+- **Retiro:** uno abierto por persona, desde el mínimo configurado. El monto queda reservado y se descuenta al marcarlo pagado. Empezar el pago exige que el saldo alcance e impide cancelar. Desde ahí se registra aunque un reembolso lo deje negativo: el dinero ya salió.
 - **Cuenta bancaria:** cambiarla avisa por correo; si es reciente, se advierte a quien paga.
 - **Ajuste:** solo administración, con motivo visible para la persona. No se borra: se corrige con otro.
 
 ## Moderación
 - Cada persona reporta un contenido una vez, y solo si puede verlo y no es suyo.
+- Lo que oculta administración solo lo vuelve a mostrar administración, y una reseña oculta no se puede borrar para escribir otra.
 - Ocultar no borra. Una reseña oculta deja de contar en la valoración del curso.
 
 ## Casos límite
@@ -67,7 +68,7 @@ Cualquier otra transición es un error y no cambia nada.
 - **Duplicar:** copia textos, temario y cuestionarios, no los archivos.
 - **Lección nueva tras completar:** el certificado emitido sigue válido.
 - **Comprar un curso ya adquirido:** se bloquea antes de pagar. Si está suscrito, se informa y se permite.
-- **Pago recibido de un pedido vencido:** se acredita y se concede el acceso.
+- **Pago de un pedido vencido:** se acepta el comprobante hasta 7 días después, si su cupón sigue libre. Más tarde lo resuelve administración.
 - **Monto o moneda distintos:** no se concede acceso; pasa a revisión manual.
 - **Cupón agotado durante el checkout:** se recalcula y se pide confirmar el nuevo total.
 - **Reembolso de un curso:** se hace por compra, no por pedido entero. El acceso pasa a depender de la suscripción y el avance se conserva.
@@ -76,7 +77,8 @@ Cualquier otra transición es un error y no cambia nada.
 - **Comprobante repetido:** el mismo archivo o número de operación en otro pedido se señala a quien revisa.
 - **Comprobante en revisión:** el pedido no vence ni se cancela mientras tanto.
 - **Reembolso con saldo ya retirado:** el saldo queda negativo y se compensa con ventas futuras.
-- **Instructor suspendido:** sus cursos dejan de venderse; los alumnos conservan el acceso.
+- **Titular suspendido:** sus cursos salen del catálogo y no admiten alumnos nuevos; los actuales conservan el acceso.
+- **Eliminar la cuenta:** no se puede con cursos sin archivar, ganancias por cobrar, un comprobante o un reembolso en revisión, ni siendo administrador.
 - **Quiz sin intentos:** el instructor puede conceder uno adicional.
 - **Envíos simultáneos:** nunca superan el límite de intentos ni emiten dos certificados.
 - **Avance:** cuenta las clases obligatorias visibles; si no hay ninguna obligatoria, cuentan todas. Un cuestionario solo se completa al aprobarlo.

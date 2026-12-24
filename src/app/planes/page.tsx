@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { currentUser } from "@/modules/auth/session";
+import { ON_SALE } from "@/modules/catalog/on-sale";
 import { db } from "@/modules/db";
 import { date, plural } from "@/modules/format";
 import { mySubscription, plansOnSale, settings } from "@/modules/sales/queries";
@@ -12,7 +13,7 @@ export const metadata: Metadata = { title: "Planes", description: "Estudia todos
 
 export default async function PlansPage() {
   const user = await currentUser();
-  const [plans, sub, { graceDays }, included] = await Promise.all([plansOnSale(), user && mySubscription(user.id), settings(), db.course.count({ where: { status: "PUBLISHED", inSubscription: true, price: { gt: 0 } } })]);
+  const [plans, sub, { graceDays }, included] = await Promise.all([plansOnSale(), user && mySubscription(user.id), settings(), db.course.count({ where: { ...ON_SALE, inSubscription: true, price: { gt: 0 } } })]);
   const { whatsapp } = await site();
   const live = sub && sub.state !== "ENDED";
   return (

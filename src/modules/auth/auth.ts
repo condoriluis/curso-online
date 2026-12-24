@@ -9,6 +9,19 @@ import { refresh } from "@/modules/authoring/service";
 import { db } from "@/modules/db";
 import { sendMail } from "@/modules/mail";
 
+/** Better Auth no limita el nombre, que aparece en páginas públicas y certificados. */
+function profile<T extends { name?: unknown; image?: unknown }>(user: T) {
+  const data: T = { ...user };
+  if (user.name !== undefined) {
+    data.name = String(user.name).replace(/\s+/g, " ").trim().slice(0, 80);
+    if (!data.name) throw new APIError("BAD_REQUEST", { code: "INVALID_NAME", message: "Escribe tu nombre" });
+  }
+  if (user.image && String(user.image).length > 500) data.image = null;
+  return { data };
+}
+/** Las únicas entradas que pasan por la verificación en dos pasos, obligatoria para administrar. */
+const ADMIN_ENTRY = /^\/(sign-in\/email|two-factor\/.+|change-password)$/;
+
 function create() {
   const e = env();
   return betterAuth({
@@ -57,7 +70,9 @@ function create() {
     session: { expiresIn: 60 * 60 * 24 * 14, updateAge: 60 * 60 * 24 },
     databaseHooks: {
       user: {
+        create: { before: async (user) => profile(user) },
         update: {
+          before: async (user) => profile(user),
           // El nombre del instructor forma parte del texto de búsqueda de sus cursos.
           after: async (user) => {
             const courses = await db.courseInstructor.findMany({ where: { userId: user.id }, select: { courseId: true } });
@@ -75,8 +90,7 @@ function create() {
             if (!user || user.status !== "ACTIVE") {
               throw new APIError("FORBIDDEN", { code: "ACCOUNT_SUSPENDED", message: "Cuenta suspendida" });
             }
-            // Google no pasa por la verificación en dos pasos, obligatoria para administrar.
-            if (user.role === "ADMIN" && ctx?.path?.startsWith("/callback")) {
+            if (user.role === "ADMIN" && !ADMIN_ENTRY.test(ctx?.path ?? "")) {
               throw new APIError("FORBIDDEN", { code: "ADMIN_NEEDS_PASSWORD", message: "Ingresa con contraseña" });
             }
           },

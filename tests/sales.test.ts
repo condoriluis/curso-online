@@ -196,6 +196,19 @@ describe("cupones", () => {
     await s.addToCart(db, buyer, b);
     await expect(total(buyer, { code: "uno" })).rejects.toThrow(/Ya usaste/);
   });
+  it("un pedido vencido no sirve para repetir el cupón ni para conservar un precio viejo", async () => {
+    await coupon({ maxUses: null });
+    const first = await buy(buyer, { courses: [a], code: "uno" }, addDays(new Date(), -5));
+    await s.expireOrders(db);
+    const second = await buy(buyer, { courses: [b], code: "uno" });
+    await expect(s.submitReceipt(db, buyer, first.number, "", file())).rejects.toThrow(/cupón ya se usó/);
+    await s.cancelOrder(db, buyer, second.number);
+    await expect(s.submitReceipt(db, buyer, first.number, "", file(), addDays(new Date(), 30))).rejects.toThrow(/hace demasiado/);
+    // Con el cupón libre se acepta, y desde ese momento vuelve a contar como usado.
+    await s.submitReceipt(db, buyer, first.number, "", file());
+    await s.addToCart(db, buyer, b);
+    await expect(total(buyer, { code: "uno" })).rejects.toThrow(/Ya usaste/);
+  });
   it("con 100 % da acceso sin pago ni ganancia", async () => {
     await coupon({ value: 100 });
     await buy(buyer, { courses: [a], code: "uno" });

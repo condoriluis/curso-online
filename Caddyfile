@@ -1,0 +1,8 @@
+{$DOMINIO} {
+	encode zstd gzip
+	# Las subidas van en partes de 8 MB.
+	request_body {
+		max_size 12MB
+	}
+	reverse_proxy app:3000
+}

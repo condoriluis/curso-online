@@ -10,7 +10,7 @@ import { seal, unseal } from "@/modules/crypto";
 import { csv } from "@/modules/csv";
 import { divide, monthShare } from "@/modules/earnings/rules";
 import * as e from "@/modules/earnings/service";
-import { enrollFree, saveRating } from "@/modules/learning/service";
+import { changeThread, enrollFree, saveRating } from "@/modules/learning/service";
 import { moderate, report } from "@/modules/moderation/service";
 import { buckets, readRange } from "@/modules/reports/range";
 import { addDays } from "@/modules/sales/rules";
@@ -119,6 +119,9 @@ describe("retiros", () => {
     expect(r.filter((x) => x.status === "fulfilled")).toHaveLength(1);
     expect(await e.balanceOf(db, owner.id, at(8))).toMatchObject({ available: 12_000, requested: 30_000, total: 42_000 });
     const { id } = await db.payout.findFirstOrThrow();
+    await expect(e.resolvePayout(db, admin, id, true, "T-1", at(9))).rejects.toThrow(/empieza/);
+    await e.startPayout(db, admin, id, at(9));
+    await expect(e.cancelPayout(db, owner, id)).rejects.toThrow(/ya no/);
     const paid = await Promise.allSettled([1, 2].map(() => e.resolvePayout(db, admin, id, true, "T-1", at(9))));
     expect(paid.filter((x) => x.status === "fulfilled")).toHaveLength(1);
     expect(await e.balanceOf(db, owner.id, at(9))).toEqual({ available: 12_000, pending: 0, requested: 0, total: 12_000, paid: 30_000 });
@@ -141,11 +144,22 @@ describe("retiros", () => {
     await e.savePayoutAccount(db, owner, account); await e.savePayoutAccount(db, partner, account);
     await e.requestPayout(db, owner, 42_000, at(8)); await e.requestPayout(db, partner, 28_000, at(8));
     const mine = await db.payout.findFirstOrThrow({ where: { userId: partner.id } });
+    await e.startPayout(db, admin, mine.id, at(8));
     await e.resolvePayout(db, admin, mine.id, true, "T-1", at(8));
     await s.refundItem(db, admin, o.items[0]!.id, "Pide", "D-1", at(9));
     const other = await db.payout.findFirstOrThrow({ where: { userId: owner.id } });
-    await expect(e.resolvePayout(db, admin, other.id, true, "T-2", at(9))).rejects.toThrow(/saldo bajó/);
+    await expect(e.startPayout(db, admin, other.id, at(9))).rejects.toThrow(/saldo bajó/);
     expect(await e.balanceOf(db, partner.id, at(9))).toMatchObject({ available: -28_000, total: -28_000 });
+  });
+  it("si ya se transfirió, se registra aunque un reembolso haya bajado el saldo", async () => {
+    const o = await pay({ course: a }, T0);
+    await e.savePayoutAccount(db, owner, account);
+    await e.requestPayout(db, owner, 42_000, at(8));
+    const { id } = await db.payout.findFirstOrThrow();
+    await e.startPayout(db, admin, id, at(8));
+    await s.refundItem(db, admin, o.items[0]!.id, "Pide", "D-1", at(8));
+    await e.resolvePayout(db, admin, id, true, "T-1", at(8));
+    expect(await e.balanceOf(db, owner.id, at(9))).toMatchObject({ total: -42_000, paid: 42_000 });
   });
   it("cambiar la cuenta avisa por correo y no la escribe en la auditoría", async () => {
     expect(await e.savePayoutAccount(db, owner, account)).toEqual([]);
@@ -157,7 +171,7 @@ describe("retiros", () => {
     expect(await total(owner)).toBe(-500);
     await expect(db.ledgerEntry.create({ data: { userId: owner.id, type: "ADJUSTMENT", amount: 5, currency: "BOB", availableAt: T0 } })).rejects.toThrow();
     const weak = { ...admin, twoFactorEnabled: false };
-    for (const u of [owner, buyer, weak]) for (const r of await Promise.allSettled([e.adjust(db, u, u.id, 100, "gratis"), e.setCommission(db, u, u.id, 0), e.resolvePayout(db, u, "x", true, "r"), moderate(db, u, "RATING", "x", true), updateSite(db, u, { name: "Otro" }), savePage(db, u, { slug: "x", title: "t", body: "b", published: true }, true)])) expect(r).toMatchObject({ status: "rejected", reason: expect.any(RuleError) });
+    for (const u of [owner, buyer, weak]) for (const r of await Promise.allSettled([e.adjust(db, u, u.id, 100, "gratis"), e.setCommission(db, u, u.id, 0), e.resolvePayout(db, u, "x", true, "r"), e.startPayout(db, u, "x"), moderate(db, u, "RATING", "x", true), updateSite(db, u, { name: "Otro" }), savePage(db, u, { slug: "x", title: "t", body: "b", published: true }, true)])) expect(r).toMatchObject({ status: "rejected", reason: expect.any(RuleError) });
   });
 });
 
@@ -261,6 +275,7 @@ describe("moderación y contenido", () => {
     expect(await db.course.findUniqueOrThrow({ where: { id: b } })).toMatchObject({ ratingCount: 0, ratingAvg: 0 });
     expect(await db.report.count({ where: { status: "HIDDEN" } })).toBe(2);
     await expect(report(db, await person("nueva"), "RATING", id, "Molesta")).rejects.toThrow(/ya no existe/);
+    await expect(saveRating(db, buyer, b, null)).rejects.toThrow(/ocultó la administración/);
     await moderate(db, admin, "RATING", id, false);
     expect((await db.course.findUniqueOrThrow({ where: { id: b } })).ratingCount).toBe(1);
   });
@@ -268,6 +283,23 @@ describe("moderación y contenido", () => {
     const lesson = await db.lesson.findFirstOrThrow({ where: { module: { courseId: a } } });
     const { id } = await db.thread.create({ data: { lessonId: lesson.id, userId: owner.id, title: "T", body: "B" } });
     await expect(report(db, buyer, "THREAD", id, "curiosidad")).rejects.toThrow(RuleError);
+  });
+  it("quien enseña no vuelve a mostrar lo que ocultó administración", async () => {
+    const lesson = await db.lesson.findFirstOrThrow({ where: { module: { courseId: a } } });
+    const { id } = await db.thread.create({ data: { lessonId: lesson.id, userId: owner.id, title: "T", body: "B" } });
+    await changeThread(db, owner, id, "hide"); await changeThread(db, owner, id, "show");
+    await moderate(db, admin, "THREAD", id, true);
+    await expect(changeThread(db, owner, id, "show")).rejects.toThrow(/ocultó la administración/);
+    await moderate(db, admin, "THREAD", id, false);
+    expect(await db.thread.findUniqueOrThrow({ where: { id } })).toMatchObject({ status: "VISIBLE", hiddenByAdmin: false });
+  });
+  it("si se suspende al titular, el curso deja de venderse y no admite inscripciones", async () => {
+    await db.user.update({ where: { id: partner.id }, data: { status: "SUSPENDED" } });
+    await expect(s.addToCart(db, buyer, b)).rejects.toThrow(/a la venta/);
+    await db.course.update({ where: { id: b }, data: { price: 0 } });
+    await expect(enrollFree(db, buyer, b)).rejects.toThrow(/alumnos nuevos/);
+    // Suspender a un coinstructor no afecta al curso del titular.
+    await s.addToCart(db, buyer, a);
   });
   it("valida la marca y el contacto", async () => {
     expect(contactForm.parse({ whatsapp: "+591 700-00000" }).whatsapp).toBe("59170000000");

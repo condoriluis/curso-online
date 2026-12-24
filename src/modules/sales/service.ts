@@ -27,8 +27,8 @@ export const expireOrders = (db: Db, now = new Date()) =>
 /* Carrito */
 async function checkBuyable(db: Db, actor: Actor, courseId: string) {
   if (!(await getSettings(db)).sellCourses) throw new RuleError("Los cursos se estudian con una suscripción, no por separado.");
-  const course = await db.course.findUnique({ where: { id: courseId }, include: { instructors: { orderBy: { isOwner: "desc" } } } });
-  if (!course || course.status !== "PUBLISHED") throw new RuleError("Este curso ya no está a la venta.");
+  const course = await db.course.findUnique({ where: { id: courseId }, include: { instructors: { orderBy: { isOwner: "desc" }, include: { user: { select: { status: true } } } } } });
+  if (!course || course.status !== "PUBLISHED" || course.instructors[0]?.user.status !== "ACTIVE") throw new RuleError("Este curso ya no está a la venta.");
   if (course.price === 0) throw new RuleError(`“${course.title}” es gratuito: inscríbete desde su página.`);
   if (course.currency !== CURRENCY) throw new RuleError(`“${course.title}” todavía no tiene precio en bolivianos.`);
   if (course.instructors.some((i) => i.userId === actor.id)) throw new RuleError("Enseñas este curso: ya puedes ver todas sus clases.");
@@ -52,14 +52,17 @@ export const removeFromCart = (db: PrismaClient, actor: Actor, courseId: string)
 /* Cálculo del pedido */
 type Want = { planId: string | null; code: string };
 
+async function checkUses(db: Db, userId: string, c: Coupon) {
+  const used = { couponId: c.id, order: { status: { in: ["PENDING", "PAID", "REFUNDED"] as ("PENDING" | "PAID" | "REFUNDED")[] } } };
+  if (c.maxUses !== null && (await db.couponRedemption.count({ where: used })) >= c.maxUses) throw new RuleError("Ese cupón ya se agotó.", "code");
+  if ((await db.couponRedemption.count({ where: { ...used, userId } })) >= c.perUser) throw new RuleError("Ya usaste ese cupón.", "code");
+}
 async function findCoupon(db: Db, userId: string, code: string, now: Date): Promise<Coupon> {
   const no = (m: string) => new RuleError(m, "code");
   const c = await db.coupon.findUnique({ where: { code } });
   if (!c || !c.active || (c.startsAt && now < c.startsAt)) throw no("Ese cupón no existe o no está activo.");
   if (c.endsAt && now > c.endsAt) throw no("Ese cupón ya venció.");
-  const used = { couponId: c.id, order: { status: { in: ["PENDING", "PAID", "REFUNDED"] as ("PENDING" | "PAID" | "REFUNDED")[] } } };
-  if (c.maxUses !== null && (await db.couponRedemption.count({ where: used })) >= c.maxUses) throw no("Ese cupón ya se agotó.");
-  if ((await db.couponRedemption.count({ where: { ...used, userId } })) >= c.perUser) throw no("Ya usaste ese cupón.");
+  await checkUses(db, userId, c);
   return c;
 }
 
@@ -179,14 +182,28 @@ async function extend(tx: Tx, userId: string, planId: string, itemId: string, mo
   await tx.subscriptionPeriod.create({ data: { subscriptionId: id, orderItemId: itemId, start, end, nextSplitAt: months === 1 ? end : addMonths(start, 1) } });
 }
 
+const LATE_DAYS = 7;
+/** Pagar tarde también se acredita: el dinero ya llegó. Pero no sirve para repetir un cupón ni para conservar un precio viejo. */
+async function reopen(tx: Tx, order: { id: string; userId: string; expiresAt: Date }, now: Date) {
+  if (now > addDays(order.expiresAt, LATE_DAYS)) throw new RuleError("Este pedido venció hace demasiado. Si ya pagaste, escribe a la administración; si no, haz un pedido nuevo.");
+  const redemption = await tx.couponRedemption.findUnique({ where: { orderId: order.id } });
+  if (redemption) {
+    await tx.$queryRaw`SELECT 1 FROM "Coupon" WHERE "id" = ${redemption.couponId} FOR UPDATE`;
+    await checkUses(tx, order.userId, await tx.coupon.findUniqueOrThrow({ where: { id: redemption.couponId } })).catch((e) => {
+      throw e instanceof RuleError ? new RuleError("Este pedido venció y su cupón ya se usó. Si ya pagaste, escribe a la administración; si no, haz un pedido nuevo.") : e;
+    });
+  }
+  await tx.order.update({ where: { id: order.id }, data: { status: "PENDING" } });
+}
+
 /** `file` ya está guardado; si esto falla, quien llama debe borrarlo. */
-export async function submitReceipt(db: PrismaClient, actor: Actor, number: string, reference: string, file: { id: string; mime: string; size: number; hash: string }) {
+export async function submitReceipt(db: PrismaClient, actor: Actor, number: string, reference: string, file: { id: string; mime: string; size: number; hash: string }, now = new Date()) {
   await db.$transaction(async (tx) => {
     const order = await mine(tx, actor, number);
-    // Pagar tarde también se acredita: el dinero ya llegó.
     if (order.status !== "PENDING" && order.status !== "EXPIRED") throw new RuleError("Este pedido ya no espera un pago.");
     if (order.payments.some((p) => p.status === "IN_REVIEW")) throw new RuleError("Ya recibimos un comprobante y lo estamos revisando.");
     if (order.payments.length >= 5) throw new RuleError("Enviaste varios comprobantes para este pedido. Escribe a la administración.");
+    if (order.status === "EXPIRED") await reopen(tx, order, now);
     await tx.upload.create({ data: { ...file, ownerId: actor.id, kind: "RECEIPT" } });
     await tx.payment.create({ data: { orderId: order.id, amount: order.total, reference, receiptId: file.id } });
     await tellAdmins(tx, { title: `Comprobante por revisar: ${number}`, body: money(order.total, order.currency), href: `/admin/pedidos/${number}` });

@@ -32,6 +32,18 @@ export function PayoutForm({ available }: { available: string }) {
   );
 }
 export const CancelPayout = ({ id }: { id: string }) => <RunButton label="Cancelar" confirm="El monto volverá a tu saldo disponible. ¿Cancelar el retiro?" run={() => a.cancelPayout(id)} />;
+export const StartPayout = ({ id }: { id: string }) => <RunButton kind="primary" small={false} label="Empezar pago" run={() => a.startPayout(id)} />;
+export const RejectPayout = ({ id }: { id: string }) => {
+  const { pending, error, act } = useAction();
+  return (
+    <details><summary className="link w-fit cursor-pointer text-soft">Rechazar</summary>
+      <form className="mt-4 max-w-xl space-y-4" onSubmit={(e) => { e.preventDefault(); const reason = String(new FormData(e.currentTarget).get("reason")); act(() => a.resolvePayout(id, false, reason)); }}>
+        <Field id={`motivo-${id}`} label="Motivo" name="reason" required maxLength={300} error={error?.message} hint="Se envía por correo a quien lo pidió." />
+        <button className={buttonClass("danger", true)} disabled={pending}>Rechazar retiro</button>
+      </form>
+    </details>
+  );
+};
 export const ResolvePayout = ({ id, amount, name }: { id: string; amount: string; name: string }) => <Decide yes="Marcar como pagado" no="Rechazar" label="Referencia de la transferencia o motivo del rechazo" hint="Se envía por correo a quien lo pidió." confirm={`¿Ya transferiste ${amount} a ${name}? Se descontará de su saldo.`} run={(ok, c) => a.resolvePayout(id, ok, c)} />;
 
 export function CommissionForm({ user, initial, general }: { user: string; initial: number | null; general: number }) {

@@ -58,8 +58,23 @@ export async function requestPayout(db: PrismaClient, actor: Actor, amount: numb
 }
 
 export async function cancelPayout(db: PrismaClient, actor: Actor, id: string) {
-  const { count } = await db.payout.updateMany({ where: { id, userId: actor.id, status: "REQUESTED" }, data: { status: "CANCELLED", processedAt: new Date() } });
+  const { count } = await db.payout.updateMany({ where: { id, userId: actor.id, status: "REQUESTED", startedAt: null }, data: { status: "CANCELLED", processedAt: new Date() } });
   if (!count) throw new RuleError("Ese retiro ya no se puede cancelar.");
+}
+
+/** Primer paso del pago: comprueba el saldo e impide cancelar mientras se hace la transferencia. */
+export async function startPayout(db: PrismaClient, admin: Actor, id: string, now = new Date()) {
+  requireAdmin(admin);
+  await db.$transaction(async (tx) => {
+    const found = await tx.payout.findUnique({ where: { id } });
+    if (!found) throw new RuleError("Ese retiro no existe.");
+    await lockUser(tx, found.userId);
+    // Un reembolso pudo bajar el saldo después del pedido.
+    const { available, requested } = await balanceOf(tx, found.userId, now);
+    if (available + requested < found.amount) throw new RuleError(`Su saldo bajó a ${available + requested > 0 ? money(available + requested, found.currency) : "Bs 0"}. Recházalo para que pida otro monto.`);
+    const { count } = await tx.payout.updateMany({ where: { id, status: "REQUESTED", startedAt: null }, data: { startedAt: now } });
+    if (!count) throw new RuleError("Ese retiro ya cambió. Recarga la página.");
+  });
 }
 
 /** Registra que se transfirió el dinero, o rechaza el pedido y libera el saldo. */
@@ -73,9 +88,8 @@ export async function resolvePayout(db: PrismaClient, admin: Actor, id: string, 
     const payout = await tx.payout.findUniqueOrThrow({ where: { id }, include: { user: { select: { name: true, email: true } } } });
     if (payout.status !== "REQUESTED") throw new RuleError("Ese retiro ya se resolvió.");
     if (paid) {
-      // Un reembolso pudo bajar el saldo después del pedido.
-      const { available, requested } = await balanceOf(tx, payout.userId, now);
-      if (available + requested < payout.amount) throw new RuleError(`Su saldo bajó a ${available + requested > 0 ? money(available + requested, payout.currency) : "Bs 0"}. Recházalo para que pida otro monto.`);
+      if (!payout.startedAt) throw new RuleError("Primero empieza el pago.");
+      // El dinero ya salió: se descuenta aunque un reembolso haya bajado el saldo mientras tanto.
       await tx.ledgerEntry.create({ data: { userId: payout.userId, type: "PAYOUT", amount: -payout.amount, currency: payout.currency, availableAt: now, createdAt: now, payoutId: id } });
     }
     await tx.payout.update({ where: { id }, data: { status: paid ? "PAID" : "REJECTED", comments, processedBy: admin.id, processedAt: now } });

@@ -4,6 +4,9 @@ import { z } from "zod";
 import { requireAdmin } from "@/modules/auth/session";
 import { db } from "@/modules/db";
 import { failure, parseForm, success, type FormState } from "@/modules/form";
+import { sendMails } from "@/modules/notices";
+import { run } from "@/modules/run";
+import { deleteAccount } from "./personal";
 import { changeUser, RuleError } from "./service";
 
 const schema = z.object({
@@ -32,3 +35,10 @@ export async function updateUser(_: FormState, form: FormData): Promise<FormStat
   revalidatePath("/admin/usuarios");
   return success(done[data.change]);
 }
+
+/** Al terminar, la persona queda sin sesión. */
+export const deleteMyAccount = async (email: string) => run(z.string().max(320), email, async (user, typed) => {
+  const to = await deleteAccount(db, user.id, user.sessionId, typed);
+  await sendMails([{ to, subject: "Eliminamos tu cuenta", text: "Borramos tu perfil, notas y certificados. Conservamos el registro de tus compras, sin tu nombre ni tu correo en la cuenta, porque la contabilidad lo exige. Si no fuiste tú, responde a este mensaje cuanto antes." }]);
+  return null;
+});

@@ -36,6 +36,7 @@ Una cuenta puede ser estudiante e instructor a la vez. Un curso tiene un instruc
 - **E7** Preguntas y respuestas por lección.
 - **E8** Reseña única por curso, solo si está inscrito.
 - **E9** Certificado PDF con código verificable al completar el curso.
+- **E10** Descargar sus datos y eliminar su cuenta.
 
 ### Instructor
 - **I1** Solicitud para ser instructor, aprobada por un administrador.
@@ -66,12 +67,12 @@ Una cuenta puede ser estudiante e instructor a la vez. Un curso tiene un instruc
 - La ganancia queda pendiente durante el plazo de reembolso y luego pasa a disponible.
 - Completar = todas las lecciones obligatorias terminadas y todos los quizzes obligatorios aprobados.
 
-## Comunidad
+## Comunidad (opcional, después de salir)
 - **C1** Foro por categorías, con temas, respuestas, búsqueda y "me sirve".
 - **C2** Leer es público; publicar exige correo verificado. Los espacios de un curso exigen acceso a ese curso.
 - **C3** Reportar contenido, cerrar, fijar y ocultar temas; el autor puede editar lo suyo.
 
-## Recompensas por recomendar
+## Recompensas por recomendar (opcional, después de salir)
 - **R1** Cada usuario tiene un enlace propio y ve visitas, registros, ventas y saldo.
 - **R2** La recompensa es un porcentaje del primer pago del recomendado, de **un solo nivel**.
 - **R3** Se atribuye al último enlace visitado dentro de 30 días, y solo a cuentas nuevas.

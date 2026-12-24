@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { ON_SALE } from "./on-sale";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/modules/db";
 import { canViewCourse, type Actor } from "@/modules/auth/policy";
@@ -19,7 +20,7 @@ const cardSelect = {
 export type CourseCardData = Prisma.CourseGetPayload<{ select: typeof cardSelect }>;
 
 function where(f: Filters): Prisma.CourseWhereInput {
-  const and: Prisma.CourseWhereInput[] = [{ status: "PUBLISHED" }];
+  const and: Prisma.CourseWhereInput[] = [ON_SALE];
   // "%" y "_" son comodines de LIKE; quien busca espera texto literal.
   for (const term of normalize(f.q ?? "").split(" ").filter(Boolean))
     and.push({ searchText: { contains: term.replace(/[\\%_]/g, "\\$&") } });
@@ -54,7 +55,7 @@ export async function searchCourses(f: Filters) {
 }
 
 export const categoryTree = cache(async () => {
-  const published = { courses: { where: { status: "PUBLISHED" as const } } };
+  const published = { courses: { where: ON_SALE } };
   const rows = await db.category.findMany({
     where: { parentId: null },
     orderBy: { position: "asc" },
@@ -65,9 +66,9 @@ export const categoryTree = cache(async () => {
 
 export async function homeData() {
   const [featured, instructors, reviews] = await Promise.all([
-    db.course.findMany({ where: { status: "PUBLISHED", featured: true }, select: cardSelect, orderBy: [{ publishedAt: "desc" }, { id: "asc" }], take: 4 }),
-    db.instructorProfile.findMany({ where: { status: "ACTIVE", user: { status: "ACTIVE", courses: { some: { course: { status: "PUBLISHED" } } } } }, include: { user: { select: { name: true, _count: { select: { courses: { where: { course: { status: "PUBLISHED" } } } } } } } }, orderBy: { createdAt: "asc" }, take: 3 }),
-    db.rating.findMany({ where: { status: "VISIBLE", stars: { gte: 4 }, course: { status: "PUBLISHED" } }, include: { user: { select: { name: true } }, course: { select: { title: true, slug: true } } }, orderBy: { createdAt: "desc" }, take: 3 }),
+    db.course.findMany({ where: { ...ON_SALE, featured: true }, select: cardSelect, orderBy: [{ publishedAt: "desc" }, { id: "asc" }], take: 4 }),
+    db.instructorProfile.findMany({ where: { status: "ACTIVE", user: { status: "ACTIVE", courses: { some: { course: ON_SALE } } } }, include: { user: { select: { name: true, _count: { select: { courses: { where: { course: ON_SALE } } } } } } }, orderBy: { createdAt: "asc" }, take: 3 }),
+    db.rating.findMany({ where: { status: "VISIBLE", stars: { gte: 4 }, course: ON_SALE }, include: { user: { select: { name: true } }, course: { select: { title: true, slug: true } } }, orderBy: { createdAt: "desc" }, take: 3 }),
   ]);
   return { featured, instructors, reviews };
 }
@@ -77,7 +78,7 @@ const findCourse = cache((slug: string) =>
     where: { slug },
     include: {
       category: { include: { parent: true } },
-      instructors: { orderBy: { isOwner: "desc" }, include: { user: { select: { id: true, name: true, instructor: true } } } },
+      instructors: { orderBy: { isOwner: "desc" }, include: { user: { select: { id: true, name: true, status: true, instructor: true } } } },
       modules: { where: { lessons: { some: { isVisible: true } } }, orderBy: { position: "asc" }, include: { lessons: { where: { isVisible: true }, orderBy: { position: "asc" }, select: { id: true, title: true, type: true, durationSec: true, isPreview: true } } } },
       ratings: { where: { status: "VISIBLE" }, orderBy: { createdAt: "desc" }, take: 6, include: { user: { select: { name: true } } } },
     },
@@ -110,6 +111,6 @@ export async function getLesson(slug: string, lessonId: string, actor: Actor | n
 export const getInstructor = cache((slug: string) =>
   db.instructorProfile.findFirst({
     where: { slug, status: "ACTIVE", user: { status: "ACTIVE" } },
-    include: { user: { select: { name: true, courses: { where: { course: { status: "PUBLISHED" } }, select: { course: { select: cardSelect } } } } } },
+    include: { user: { select: { name: true, courses: { where: { course: ON_SALE }, select: { course: { select: cardSelect } } } } } },
   }),
 );

@@ -1,3 +1,4 @@
+import { ON_SALE } from "@/modules/catalog/on-sale";
 import type { Enrollment, Prisma, PrismaClient } from "@/generated/prisma/client";
 import { audit } from "@/modules/audit";
 import { canUseAdmin, isActive, learnerAccess, type Actor } from "@/modules/auth/policy";
@@ -34,6 +35,7 @@ export async function enrollFree(db: PrismaClient, actor: Actor, courseId: strin
     const course = await tx.course.findUnique({ where: { id: courseId }, select: { ...courseRef, price: true } });
     if (!course || course.status !== "PUBLISHED") throw new RuleError("Este curso no admite inscripciones.");
     if (course.instructors.some((i) => i.userId === actor.id)) throw new RuleError("Enseñas este curso: ya puedes ver todas sus clases.");
+    if (!(await tx.course.count({ where: { id: courseId, ...ON_SALE } }))) throw new RuleError("Este curso ya no admite alumnos nuevos.");
     const existing = await tx.enrollment.findUnique({ where: { userId_courseId: { userId: actor.id, courseId } } });
     if (existing?.status === "REVOKED") throw new RuleError("Se retiró tu acceso a este curso. Escribe a la administración para recuperarlo.");
     if (!existing || existing.source === "SUBSCRIPTION") {
@@ -251,6 +253,7 @@ export async function answer(db: PrismaClient, actor: Actor, threadId: string, b
   });
 }
 
+const KEPT = "Lo ocultó la administración. Escríbele si crees que fue un error.";
 export type ThreadChange = "resolve" | "reopen" | "hide" | "show" | "delete";
 export async function changeThread(db: PrismaClient, actor: Actor, threadId: string, change: ThreadChange) {
   await db.$transaction(async (tx) => {
@@ -259,12 +262,13 @@ export async function changeThread(db: PrismaClient, actor: Actor, threadId: str
     const { teaches } = await forumAccess(tx, actor, thread.lessonId);
     const mine = thread.userId === actor.id;
     if (change === "hide" || change === "show" ? !teaches : change === "delete" ? !mine : !mine && !teaches) throw new RuleError("No puedes hacer este cambio.");
+    if (change === "show" && thread.hiddenByAdmin && !canUseAdmin(actor)) throw new RuleError(KEPT);
     if (change === "delete") {
       if (await tx.reply.count({ where: { threadId } })) throw new RuleError("Ya tiene respuestas: márcala como resuelta.");
       await tx.thread.delete({ where: { id: threadId } });
       return;
     }
-    await tx.thread.update({ where: { id: threadId }, data: { resolve: { resolved: true }, reopen: { resolved: false }, hide: { status: "HIDDEN" as const }, show: { status: "VISIBLE" as const } }[change] });
+    await tx.thread.update({ where: { id: threadId }, data: { resolve: { resolved: true }, reopen: { resolved: false }, hide: { status: "HIDDEN" as const, hiddenByAdmin: canUseAdmin(actor) }, show: { status: "VISIBLE" as const, hiddenByAdmin: false } }[change] });
     if (change === "hide" || change === "show") await audit(tx, { actorId: actor.id, action: `thread.${change}`, targetType: "Thread", targetId: threadId, detail: { name: thread.title } });
   });
 }
@@ -275,9 +279,10 @@ export async function changeReply(db: PrismaClient, actor: Actor, replyId: strin
     if (!reply) throw new RuleError("Esa respuesta ya no existe.");
     const { teaches } = await forumAccess(tx, actor, reply.thread.lessonId);
     if (change === "delete" ? reply.userId !== actor.id : !teaches) throw new RuleError("No puedes hacer este cambio.");
+    if (change === "show" && reply.hiddenByAdmin && !canUseAdmin(actor)) throw new RuleError(KEPT);
     if (change === "delete") await tx.reply.delete({ where: { id: replyId } });
     else {
-      await tx.reply.update({ where: { id: replyId }, data: { status: change === "hide" ? "HIDDEN" : "VISIBLE" } });
+      await tx.reply.update({ where: { id: replyId }, data: change === "hide" ? { status: "HIDDEN", hiddenByAdmin: canUseAdmin(actor) } : { status: "VISIBLE", hiddenByAdmin: false } });
       await audit(tx, { actorId: actor.id, action: `reply.${change}`, targetType: "Reply", targetId: replyId, detail: { name: reply.thread.title } });
     }
   });
@@ -298,6 +303,8 @@ export async function saveRating(db: PrismaClient, actor: Actor, courseId: strin
     if (!course || standing !== "ACTIVE" || !isActive(actor)) throw new RuleError("Solo puedes reseñar un curso en el que estás.");
     if (actor.role === "ADMIN" || course.instructors.some((i) => i.userId === actor.id)) throw new RuleError("No puedes reseñar este curso.");
     const key = { userId_courseId: { userId: actor.id, courseId } };
+    // Borrarla y escribir otra saltaría la moderación.
+    if ((await tx.rating.findUnique({ where: key }))?.status === "HIDDEN") throw new RuleError(KEPT);
     if (input) await tx.rating.upsert({ where: key, create: { userId: actor.id, courseId, ...input }, update: input });
     else await tx.rating.deleteMany({ where: { userId: actor.id, courseId } });
     await refreshRating(tx, courseId);

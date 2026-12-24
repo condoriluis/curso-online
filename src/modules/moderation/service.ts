@@ -47,8 +47,8 @@ export async function moderate(db: PrismaClient, admin: Actor, type: ReportTarge
     const status = hide ? ("HIDDEN" as const) : ("VISIBLE" as const);
     if (target && target.status !== status) {
       if (type === "RATING") { await tx.rating.update({ where: { id: targetId }, data: { status } }); await refreshRating(tx, target.courseId); }
-      else if (type === "THREAD") await tx.thread.update({ where: { id: targetId }, data: { status } });
-      else await tx.reply.update({ where: { id: targetId }, data: { status } });
+      else if (type === "THREAD") await tx.thread.update({ where: { id: targetId }, data: { status, hiddenByAdmin: hide } });
+      else await tx.reply.update({ where: { id: targetId }, data: { status, hiddenByAdmin: hide } });
       await audit(tx, { actorId: admin.id, action: `${type.toLowerCase()}.${hide ? "hide" : "show"}`, targetType: type, targetId, detail: { name: target.name } });
     }
     const { count } = await tx.report.updateMany({ where: { targetType: type, targetId, status: "OPEN" }, data: { status: hide ? "HIDDEN" : "KEPT", resolvedAt: new Date() } });

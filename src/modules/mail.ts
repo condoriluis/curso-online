@@ -6,6 +6,7 @@ import { db } from "@/modules/db";
 import { palette } from "@/modules/site/color";
 import { getSite } from "@/modules/site/settings";
 
+export const DELETED_DOMAIN = "@cuenta.invalid";
 export type Mail = { to: string; subject: string; text: string; url?: string; action?: string };
 
 const escape = (s: string) =>
@@ -19,6 +20,8 @@ function html(mail: Mail, name: string, color: string) {
 }
 
 export async function sendMail(mail: Mail) {
+  // Las cuentas eliminadas conservan una dirección que no existe.
+  if (mail.to.endsWith(DELETED_DOMAIN)) return;
   const { SMTP_URL, MAIL_FROM, MAIL_DIR } = env();
   if (!SMTP_URL) {
     const dir = path.resolve(/* turbopackIgnore: true */ process.cwd(), MAIL_DIR ?? ".mail");

@@ -65,10 +65,10 @@ La base impide un total que no cuadre, dos comprobantes en revisión, dos reembo
 ## Ganancias y recompensas
 | Tabla | Campos principales |
 |---|---|
-| LedgerEntry | userId, type (SALE, SUBSCRIPTION, REFUND, PAYOUT, ADJUSTMENT; REFERRAL en la fase 7), amount con signo, currency, availableAt, itemId, splitId, courseId, payoutId, note |
+| LedgerEntry | userId, type (SALE, SUBSCRIPTION, REFUND, PAYOUT, ADJUSTMENT; REFERRAL si se construye), amount con signo, currency, availableAt, itemId, splitId, courseId, payoutId, note |
 | SubscriptionSplit | periodId + index (único), start, end, amount, seconds |
 | PayoutAccount | userId (único), details cifrado, updatedAt |
-| Payout | userId, amount, status, details (copia cifrada de la cuenta), comments, processedBy, processedAt |
+| Payout | userId, amount, status, details (copia cifrada de la cuenta), startedAt, comments, processedBy, processedAt |
 | Referral | referrerId, referredId (único), orderId, status |
 
 El saldo se calcula sumando asientos; no se guarda como número editable. La base impide dos retiros abiertos por persona y dos asientos de una misma venta.
@@ -86,5 +86,5 @@ El saldo se calcula sumando asientos; no se guarda como número editable. La bas
 
 ## Conservación
 - LedgerEntry y AuditLog solo admiten altas; pedidos y pagos no se borran.
-- Eliminar una cuenta anonimiza nombre, correo e imagen, y conserva los registros de venta exigidos.
+- Eliminar una cuenta borra perfil, notas, intentos, certificados, sesiones y cuenta bancaria, y anonimiza nombre, correo e imagen. Quedan los pedidos con sus datos de factura, los asientos, la auditoría y, sin su nombre, sus reseñas y preguntas.
 - Un curso con alumnos se archiva; no se elimina.
