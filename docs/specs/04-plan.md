@@ -14,6 +14,14 @@ Cada fase termina con pruebas en verde y algo utilizable.
 | 7. Comunidad y recompensas | Foro, reportes, enlaces de recomendación | Un reembolso anula la recompensa |
 | 8. Salida | Revisión de seguridad, rendimiento, accesibilidad, copias, despliegue | Restauración de copia probada |
 
+## Estado
+| Fase | Estado |
+|---|---|
+| 0. Base | Hecha |
+| 1. Cuentas | Hecha. Falta probar Google con credenciales reales, y exportar o eliminar la cuenta |
+| 2. Catálogo | Hecha. Las inscripciones aparecen como "abren pronto" hasta las fases 4 y 5 |
+| 3 a 8 | Pendientes |
+
 Las fases 0 a 4 no dependen de la pasarela de pago. La fase 3 necesita el proveedor de video.
 
 ## Pruebas de extremo a extremo obligatorias

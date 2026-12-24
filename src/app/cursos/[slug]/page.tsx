@@ -1,0 +1,117 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Check } from "lucide-react";
+import { env } from "@/env";
+import { currentUser } from "@/modules/auth/session";
+import { levels } from "@/modules/catalog/filters";
+import { getCourse } from "@/modules/catalog/queries";
+import { date, duration, money, plural } from "@/modules/format";
+import { Stars, tone } from "@/ui/course";
+import { ButtonLink, Paragraphs, Tag } from "@/ui/kit";
+
+type Props = { params: Promise<{ slug: string }> };
+const load = async (params: Props["params"]) => (await getCourse((await params).slug, await currentUser())) ?? notFound();
+const kinds = { VIDEO: "Video", TEXT: "Lectura", FILE: "Archivo", QUIZ: "Cuestionario" };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const c = await load(params);
+  return {
+    title: c.title,
+    description: c.subtitle,
+    alternates: { canonical: `/cursos/${c.slug}` },
+    openGraph: { title: c.title, description: c.subtitle, url: `/cursos/${c.slug}` },
+    robots: c.status === "PUBLISHED" ? undefined : { index: false },
+  };
+}
+
+export default async function CoursePage({ params }: Props) {
+  const c = await load(params);
+  const preview = c.modules.flatMap((m) => m.lessons).find((l) => l.isPreview);
+  const url = `${env().APP_URL}/cursos/${c.slug}`;
+  const data = {
+    "@context": "https://schema.org", "@type": "Course", name: c.title, description: c.subtitle, url, inLanguage: "es",
+    provider: { "@type": "Organization", name: "Curso Online", url: env().APP_URL },
+    hasCourseInstance: { "@type": "CourseInstance", courseMode: "Online", courseWorkload: `PT${Math.round(c.durationSec / 60)}M`, instructor: c.instructors.map((i) => ({ "@type": "Person", name: i.user.name })) },
+    ...(c.ratingCount && { aggregateRating: { "@type": "AggregateRating", ratingValue: c.ratingAvg.toFixed(1), reviewCount: c.ratingCount } }),
+  };
+  return (
+    <article>
+      {c.status === "PUBLISHED" && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />}
+      {c.status !== "PUBLISHED" && <p className="bg-tint py-3 text-center">Vista previa: este curso no está publicado y solo lo ven sus instructores y administradores.</p>}
+      <header className="cover" data-tone={tone(c.category)}>
+        <div className="wrap py-10 lg:py-16">
+          <Link href={`/categorias/${c.category.slug}`} className="underline underline-offset-4">{c.category.name}</Link>
+          <h1 className="mt-3 max-w-4xl text-[clamp(2.3rem,5.5vw,4rem)] leading-[1.02]">{c.title}</h1>
+          <p className="mt-4 max-w-2xl text-lg text-white/90 sm:text-xl">{c.subtitle}</p>
+          <p className="mt-6">Con {c.instructors.map((i, n) => (
+            <span key={i.userId}>{n > 0 && " y "}{i.user.instructor?.status === "ACTIVE" ? <Link className="font-semibold underline underline-offset-4" href={`/instructores/${i.user.instructor.slug}`}>{i.user.name}</Link> : i.user.name}</span>
+          ))}</p>
+        </div>
+      </header>
+
+      <div className="wrap grid gap-12 py-10 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-16 lg:py-14">
+        <aside aria-label="Resumen del curso" className="lg:order-2">
+          <div className="rounded-md border border-line bg-panel p-6 lg:sticky lg:top-6">
+            <p className="num font-display text-4xl font-bold">{money(c.price, c.currency)}</p>
+            {c.price > 0 && <p className="mt-1 text-soft">Pago único</p>}
+            {preview && <ButtonLink className="mt-5 w-full" href={`/cursos/${c.slug}/muestra/${preview.id}`}>Ver clase de muestra</ButtonLink>}
+            <p className="mt-3 text-sm text-soft">Las inscripciones abren pronto.</p>
+            <dl className="num mt-5 border-t border-line">
+              {[["Nivel", levels[c.level]], ["Clases", c.lessonCount], ["Duración", duration(c.durationSec)]].map(([k, v]) => (
+                <div key={k} className="flex justify-between border-b border-line py-2.5 last:border-0 last:pb-0"><dt className="text-soft">{k}</dt><dd className="font-semibold">{v}</dd></div>
+              ))}
+            </dl>
+            {c.demoUrl && <a className="link mt-4 inline-block" href={c.demoUrl} target="_blank" rel="noopener noreferrer">Ver demo del proyecto</a>}
+          </div>
+        </aside>
+
+        <div className="min-w-0 space-y-14">
+          <section><h2 className="text-3xl">Al terminar podrás</h2>
+            <ul className="mt-5 grid gap-x-8 gap-y-3 sm:grid-cols-2">{c.outcomes.map((o) => <li key={o} className="flex gap-3"><Check aria-hidden className="mt-0.5 size-5 shrink-0 text-action" />{o}</li>)}</ul>
+          </section>
+
+          <section><h2 className="text-3xl">Temario</h2>
+            <p className="num mt-1 text-soft">{plural(c.modules.length, "módulo", "módulos")}, {plural(c.lessonCount, "clase", "clases")}</p>
+            <div className="mt-5 border-t-2 border-ink">
+              {c.modules.map((m, i) => (
+                <details key={m.id} open={i === 0} className="group border-b border-line">
+                  <summary className="num flex items-baseline gap-4 py-4 sm:gap-6">
+                    <span className="font-display text-xl text-action">{String(i + 1).padStart(2, "0")}</span>
+                    <h3 className="flex-1 text-xl">{m.title}</h3>
+                    <span className="text-sm text-soft">{plural(m.lessons.length, "clase", "clases")}</span>
+                    <span aria-hidden className="text-xl text-action group-open:rotate-45">+</span>
+                  </summary>
+                  <ul className="num pb-4 sm:pl-12">
+                    {m.lessons.map((l) => (
+                      <li key={l.id} className="flex items-baseline justify-between gap-4 py-2">
+                        <span>{l.isPreview ? <Link className="link" href={`/cursos/${c.slug}/muestra/${l.id}`}>{l.title}</Link> : l.title}{l.isPreview && <span className="ml-3"><Tag strong>Muestra</Tag></span>}</span>
+                        <span className="shrink-0 text-sm text-soft">{kinds[l.type]}, {duration(l.durationSec)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              ))}
+            </div>
+          </section>
+
+          <section className="max-w-prose"><h2 className="mb-4 text-3xl">Sobre el curso</h2><Paragraphs text={c.description} /></section>
+          {c.requirements.length > 0 && <section><h2 className="mb-4 text-3xl">Antes de empezar</h2><ul className="list-disc space-y-1 pl-5">{c.requirements.map((r) => <li key={r}>{r}</li>)}</ul></section>}
+
+          <section><h2 className="text-3xl">Quién enseña</h2>
+            <ul className="mt-5 grid gap-8 sm:grid-cols-2">{c.instructors.map((i) => (
+              <li key={i.userId} className="border-t border-line pt-4"><h3 className="text-xl">{i.user.instructor?.status === "ACTIVE" ? <Link className="link" href={`/instructores/${i.user.instructor.slug}`}>{i.user.name}</Link> : i.user.name}</h3><p className="text-soft">{i.user.instructor?.headline}</p></li>
+            ))}</ul>
+          </section>
+
+          <section><h2 className="text-3xl">Reseñas</h2>
+            <p className="mt-2 text-lg"><Stars avg={c.ratingAvg} count={c.ratingCount} /></p>
+            {c.ratings.length > 0 && <ul className="mt-5 border-t border-line">{c.ratings.map((r) => (
+              <li key={r.id} className="border-b border-line py-5"><p>{r.comment}</p><p className="num mt-2 text-sm text-soft">{r.user.name}, {r.stars} de 5, {date(r.createdAt)}</p></li>
+            ))}</ul>}
+          </section>
+        </div>
+      </div>
+    </article>
+  );
+}

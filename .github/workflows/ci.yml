@@ -1,0 +1,33 @@
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: curso, POSTGRES_PASSWORD: curso, POSTGRES_DB: curso_test }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U curso" --health-interval 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://curso:curso@localhost:5432/curso_test
+      E2E_DATABASE_URL: postgresql://curso:curso@localhost:5432/curso_e2e
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - run: npm run typecheck
+      - run: npx prisma migrate deploy
+        env: { DATABASE_URL: "postgresql://curso:curso@localhost:5432/curso_test" }
+      - run: npm test
+      - run: PGPASSWORD=curso createdb -h localhost -U curso curso_e2e
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e

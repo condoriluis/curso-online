@@ -1,0 +1,137 @@
+import "dotenv/config";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { hashPassword } from "better-auth/crypto";
+import { PrismaClient, type Level } from "../src/generated/prisma/client";
+import { normalize, slugify } from "../src/modules/catalog/filters";
+
+if (process.env.NODE_ENV === "production") throw new Error("Los datos de ejemplo no se cargan en producción.");
+const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
+
+const PASSWORD = "curso-demo-2026";
+const password = await hashPassword(PASSWORD);
+
+async function person(name: string, email: string, role: "USER" | "ADMIN" = "USER") {
+  const user = await db.user.create({ data: { name, email, role, emailVerified: true } });
+  await db.account.create({ data: { userId: user.id, accountId: user.id, providerId: "credential", password } });
+  return user;
+}
+
+type Seed = {
+  title: string; subtitle: string; category: string; level: Level; price: number; by: string[]; featured?: boolean; status?: "DRAFT" | "IN_REVIEW";
+  about: string; outcomes: string[]; requirements: string[]; modules: [string, string[]][]; preview: string; minutes: number; ratings: [number, string][];
+};
+
+const categories: [string, string, string[]][] = [
+  ["Desarrollo web", "Sitios y aplicaciones, del primer archivo a la publicación.", ["Interfaces", "Servidores y APIs"]],
+  ["Datos", "Preguntas claras, consultas correctas y gráficos honestos.", ["Análisis", "Bases de datos"]],
+  ["Diseño", "Criterio visual y productos que se entienden.", ["Producto digital"]],
+  ["Negocio", "Vender, cobrar y organizar un trabajo propio.", ["Trabajo independiente"]],
+];
+
+const courses: Seed[] = [
+  { title: "Publica tu primera web desde cero", subtitle: "HTML, CSS y un sitio real en línea al terminar la última clase.", category: "Interfaces", level: "BEGINNER", price: 0, by: ["marina"], featured: true, minutes: 9,
+    about: "Partimos de una carpeta vacía y terminamos con una página personal publicada.\n\nCada clase agrega una pieza que puedes ver en el navegador. No hace falta instalar nada complicado.",
+    outcomes: ["Escribir HTML con estructura clara", "Dar estilo con CSS sin copiar plantillas", "Adaptar la página al teléfono", "Publicarla con dirección propia"], requirements: ["Una computadora con navegador"],
+    modules: [["El documento", ["Tu primera página", "Títulos, texto y enlaces", "Imágenes que cargan rápido"]], ["El estilo", ["Cómo decide CSS", "Espacios y proporción", "Color con contraste"]], ["El teléfono", ["Diseñar desde lo angosto", "Rejillas flexibles"]], ["La publicación", ["Subir el sitio", "Conectar un dominio"]]],
+    preview: "Una página web es un archivo de texto que el navegador sabe leer.\n\nCrea un archivo llamado index.html, escribe un título y ábrelo con doble clic. Eso que ves ya es una página: todo lo demás se construye encima.",
+    ratings: [[5, "Publiqué mi página el mismo fin de semana. Las clases van al punto."], [4, "Muy claro. Me habría gustado un ejemplo más de rejillas."]] },
+  { title: "Interfaces con React y TypeScript", subtitle: "Construye un tablero de tareas con estados, formularios y pruebas.", category: "Interfaces", level: "INTERMEDIATE", price: 3900, by: ["marina", "tomas"], featured: true, minutes: 14,
+    about: "Un solo proyecto, de principio a fin: un tablero de tareas que podrías usar en tu equipo.\n\nVemos por qué una interfaz se vuelve difícil de cambiar y qué decisiones lo evitan.",
+    outcomes: ["Dividir una pantalla en componentes", "Tipar datos y eventos", "Manejar carga, error y vacío", "Probar lo que hace la persona"], requirements: ["JavaScript básico", "Haber hecho alguna página con HTML y CSS"],
+    modules: [["Pensar en componentes", ["El tablero en papel", "Primer componente", "Props con tipos"]], ["Estado", ["Qué guardar y qué calcular", "Mover una tarea", "Deshacer"]], ["Datos", ["Pedir información", "Cargando, vacío y error", "Guardar sin perder nada"]], ["Pruebas", ["Probar como usuario", "Accesibilidad del tablero"]], ["Entrega", ["Medir rendimiento", "Publicar"]]],
+    preview: "Antes de escribir código, dibuja el tablero.\n\nEncierra en un recuadro cada parte que se repite. Cada recuadro es un buen candidato a componente; lo que cambia dentro de él serán sus datos.",
+    ratings: [[5, "Por fin entendí qué va en el estado y qué no."], [5, "El módulo de errores vale el curso entero."], [4, "Exigente, pero cada paso se explica."]] },
+  { title: "APIs seguras con Node.js", subtitle: "Diseña, protege y documenta un servicio de reservas.", category: "Servidores y APIs", level: "ADVANCED", price: 5900, by: ["tomas"], featured: true, minutes: 16,
+    about: "Construimos el servicio de reservas de un espacio de trabajo compartido, donde dos personas pueden querer la misma sala a la misma hora.\n\nEse conflicto nos obliga a tratar en serio permisos, transacciones y errores.",
+    outcomes: ["Modelar recursos y respuestas", "Validar todo lo que entra", "Resolver reservas simultáneas", "Registrar y vigilar errores"], requirements: ["JavaScript con soltura", "SQL básico"],
+    modules: [["El contrato", ["Recursos y verbos", "Errores que ayudan"]], ["La entrada", ["Validar datos", "Límites de uso"]], ["La identidad", ["Sesiones", "Permisos por recurso", "Pruebas de acceso denegado"]], ["La concurrencia", ["Dos reservas a la vez", "Transacciones"]], ["La operación", ["Registros útiles", "Copias y restauración"]]],
+    preview: "Un buen error dice qué pasó, qué campo lo causó y qué puede hacer quien lo recibe.\n\nCompara “Solicitud inválida” con “La hora de fin debe ser posterior a la de inicio”. El segundo evita un mensaje a soporte.",
+    ratings: [[5, "El caso de las reservas simultáneas es oro puro."], [5, "Lo apliqué en mi trabajo a la semana."]] },
+  { title: "SQL para responder preguntas", subtitle: "De la duda a la consulta, con los datos de una librería.", category: "Bases de datos", level: "BEGINNER", price: 1900, by: ["ines"], featured: true, minutes: 10,
+    about: "Trabajamos con la base de una librería ficticia: ventas, autores y devoluciones.\n\nCada clase empieza con una pregunta del negocio y termina con una consulta que la responde.",
+    outcomes: ["Leer un modelo de datos", "Combinar tablas sin duplicar filas", "Agrupar y comparar períodos", "Comprobar que el resultado es correcto"], requirements: ["Ninguno"],
+    modules: [["Mirar los datos", ["Filas, columnas y claves", "Filtrar", "Ordenar"]], ["Combinar", ["Unir dos tablas", "Cuando faltan datos"]], ["Resumir", ["Contar y sumar", "Por mes y por autor"]], ["Comprobar", ["Totales que no cuadran", "Tu informe final"]]],
+    preview: "Antes de consultar, escribe la pregunta en una frase.\n\n“¿Qué autores vendieron más en marzo?” ya te dice qué filtrar (marzo), qué agrupar (autores) y qué ordenar (ventas).",
+    ratings: [[5, "Empecé sin saber nada y hoy hago mis propios reportes."], [4, "Buenos ejercicios."]] },
+  { title: "Análisis de datos con Python", subtitle: "Limpia, explora y explica un año de viajes en bicicleta.", category: "Análisis", level: "INTERMEDIATE", price: 4500, by: ["ines"], minutes: 15,
+    about: "Los datos reales llegan incompletos, repetidos y con fechas imposibles. Aquí aprendes a ordenarlos sin inventar nada.\n\nEl resultado es un informe que otra persona puede reproducir.",
+    outcomes: ["Limpiar datos con criterio", "Detectar valores extraños", "Elegir el gráfico adecuado", "Escribir conclusiones prudentes"], requirements: ["Python básico"],
+    modules: [["Recibir", ["Leer archivos difíciles", "Tipos y fechas"]], ["Limpiar", ["Duplicados", "Lo que falta"]], ["Explorar", ["Distribuciones", "Comparar grupos", "Temporadas"]], ["Explicar", ["Gráficos que se leen", "El informe"]]],
+    preview: "Un dato vacío puede significar cosas distintas: no ocurrió, no se midió o se perdió.\n\nAntes de rellenarlo, averigua cuál es. Reemplazar todo por cero cambia tus promedios.",
+    ratings: [[5, "Me quitó varios malos hábitos."]] },
+  { title: "Sistemas de diseño que se usan", subtitle: "Define color, tipografía y componentes para un producto real.", category: "Producto digital", level: "INTERMEDIATE", price: 4900, by: ["marina"], minutes: 12,
+    about: "Un sistema de diseño fracasa cuando nadie lo consulta. Diseñamos uno pequeño, útil y fácil de mantener.\n\nIncluye cómo decidir qué queda fuera.",
+    outcomes: ["Nombrar colores por su función", "Crear una escala tipográfica", "Documentar componentes", "Medir su adopción"], requirements: ["Conocer una herramienta de diseño"],
+    modules: [["Inventario", ["Qué existe hoy", "Qué se repite"]], ["Fundamentos", ["Color por función", "Tipografía", "Espacio"]], ["Componentes", ["Botones y campos", "Estados"]], ["Adopción", ["Documentar poco y bien", "Cambios sin romper"]]],
+    preview: "Nombrar un color “verde” no dice cuándo usarlo. Nombrarlo “acción” sí.\n\nCuando la marca cambie de verde a azul, el nombre seguirá siendo correcto.",
+    ratings: [[4, "Práctico y sin relleno."], [5, "La parte de adopción no la había visto en ningún lado."]] },
+  { title: "Cobra bien tu trabajo independiente", subtitle: "Propuestas, precios y contratos para tus primeros clientes.", category: "Trabajo independiente", level: "BEGINNER", price: 2400, by: ["tomas"], minutes: 8,
+    about: "Cómo pasar de “¿cuánto cobras?” a una propuesta que la otra persona pueda aprobar.\n\nTrabajamos con tres proyectos de ejemplo de distinto tamaño.",
+    outcomes: ["Calcular un precio que cubra tus costos", "Escribir una propuesta de una página", "Acordar cambios y plazos", "Cobrar a tiempo"], requirements: ["Ninguno"],
+    modules: [["El precio", ["Tus costos reales", "Por hora o por proyecto"]], ["La propuesta", ["Una página basta", "Opciones"]], ["El acuerdo", ["Alcance y cambios", "Plazos de pago"]], ["El cierre", ["Entregar", "Pedir una recomendación"]]],
+    preview: "Tu precio no empieza en lo que cobran otros, sino en lo que necesitas para trabajar un mes.\n\nSuma gastos, impuestos y descanso. Divide por las horas que de verdad puedes facturar, que son menos de las que imaginas.",
+    ratings: [[5, "Subí mis precios con argumentos."]] },
+  { title: "Accesibilidad web en la práctica", subtitle: "Revisa y corrige una tienda para que cualquiera pueda comprar.", category: "Interfaces", level: "INTERMEDIATE", price: 2900, by: ["marina"], minutes: 11,
+    about: "Tomamos una tienda con problemas reales y la corregimos paso a paso, con teclado y lector de pantalla.",
+    outcomes: ["Probar un sitio solo con teclado", "Escribir etiquetas útiles", "Corregir formularios", "Priorizar arreglos"], requirements: ["HTML y CSS"],
+    modules: [["Escuchar", ["Usar un lector de pantalla", "Recorrer con teclado"]], ["Corregir", ["Estructura", "Formularios", "Ventanas"]], ["Mantener", ["Revisiones", "Lista de control"]]],
+    preview: "Suelta el ratón e intenta comprar algo usando solo Tab, Intro y las flechas.\n\nEl primer punto donde te pierdas es el primer arreglo.",
+    ratings: [] },
+  { title: "Automatiza tareas con scripts", subtitle: "Un curso todavía en preparación.", category: "Servidores y APIs", level: "BEGINNER", price: 1500, by: ["tomas"], status: "IN_REVIEW", minutes: 8,
+    about: "Pequeños programas que ahorran horas.", outcomes: ["Renombrar archivos en lote"], requirements: [], modules: [["Primeros pasos", ["Tu primer script"]]], preview: "Empieza por la tarea que más repites.", ratings: [] },
+];
+
+async function main() {
+  if (await db.user.count()) return console.log("La base ya tiene usuarios: no se cargaron datos de ejemplo.");
+  await person("Admin de ejemplo", "admin@example.com", "ADMIN");
+  const teachers = {
+    marina: await person("Marina Solís", "marina@example.com"),
+    tomas: await person("Tomás Arce", "tomas@example.com"),
+    ines: await person("Inés Valverde", "ines@example.com"),
+  } as Record<string, { id: string; name: string }>;
+  const profiles: Record<string, [string, string]> = {
+    marina: ["Diseño y desarrollo de interfaces", "Trabaja en el punto donde el diseño se vuelve código. Le interesan las interfaces sobrias, rápidas y que cualquiera pueda usar."],
+    tomas: ["Servicios web y trabajo independiente", "Construye servicios que deben seguir funcionando de madrugada. Enseña también lo que aprendió tratando con clientes."],
+    ines: ["Análisis de datos", "Ayuda a equipos pequeños a hacer mejores preguntas a sus datos. Prefiere una tabla clara a un gráfico llamativo."],
+  };
+  for (const [key, [headline, bio]] of Object.entries(profiles))
+    await db.instructorProfile.create({ data: { userId: teachers[key]!.id, slug: slugify(teachers[key]!.name), headline, bio } });
+
+  const students = [await person("Lucía Ferro", "lucia@example.com"), await person("Diego Paz", "diego@example.com"), await person("Camila Rey", "camila@example.com")];
+  await db.instructorApplication.create({ data: { userId: students[2]!.id, topic: "Fotografía de producto con teléfono", motivation: "Fotografío productos para tiendas pequeñas y quiero enseñar a hacerlo con pocos recursos.", sampleUrl: "https://example.com/muestra" } });
+
+  const ids: Record<string, string> = {};
+  for (const [i, [name, description, children]] of categories.entries()) {
+    const parent = await db.category.create({ data: { name, slug: slugify(name), description, position: i } });
+    ids[name] = parent.id;
+    for (const [j, child] of children.entries())
+      ids[child] = (await db.category.create({ data: { name: child, slug: slugify(child), position: j, parentId: parent.id } })).id;
+  }
+
+  for (const [n, c] of courses.entries()) {
+    let index = 0;
+    const modules = c.modules.map(([title, lessons], position) => ({
+      title, position,
+      lessons: { create: lessons.map((lesson, k) => {
+        const first = index++ === 0;
+        return { title: lesson, position: k, type: first ? ("TEXT" as const) : ("VIDEO" as const), isPreview: first, content: first ? c.preview : "", durationSec: (c.minutes + ((index * 7) % 9)) * 60 };
+      }) },
+    }));
+    const all = modules.flatMap((m) => m.lessons.create);
+    const parent = categories.find(([, , kids]) => kids.includes(c.category))![0];
+    await db.course.create({ data: {
+      slug: slugify(c.title), title: c.title, subtitle: c.subtitle, description: c.about, level: c.level, outcomes: c.outcomes, requirements: c.requirements,
+      price: c.price, status: c.status ?? "PUBLISHED", featured: c.featured ?? false, publishedAt: c.status ? null : new Date(Date.UTC(2026, 10, 30 - n * 3)),
+      searchText: normalize([c.title, c.subtitle, c.category, parent, ...c.by.map((b) => teachers[b]!.name)].join(" ")),
+      durationSec: all.reduce((s, l) => s + l.durationSec, 0), lessonCount: all.length,
+      ratingCount: c.ratings.length, ratingAvg: c.ratings.length ? c.ratings.reduce((s, [r]) => s + r, 0) / c.ratings.length : 0,
+      categoryId: ids[c.category]!,
+      instructors: { create: c.by.map((b, i) => ({ userId: teachers[b]!.id, isOwner: i === 0, sharePct: 100 / c.by.length })) },
+      modules: { create: modules },
+      ratings: { create: c.ratings.map(([stars, comment], i) => ({ userId: students[i]!.id, stars, comment, createdAt: new Date(Date.UTC(2026, 11, 20 - n - i)) })) },
+    } });
+  }
+  console.log(`Datos de ejemplo listos. Contraseña de todas las cuentas: ${PASSWORD}\n  Administrador: admin@example.com\n  Instructora:   marina@example.com\n  Estudiante:    lucia@example.com`);
+}
+
+try { await main(); } finally { await db.$disconnect(); }

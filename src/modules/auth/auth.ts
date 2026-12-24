@@ -1,0 +1,87 @@
+import "server-only";
+import { betterAuth } from "better-auth";
+import { prismaAdapter } from "better-auth/adapters/prisma";
+import { APIError } from "better-auth/api";
+import { nextCookies } from "better-auth/next-js";
+import { twoFactor } from "better-auth/plugins";
+import { env } from "@/env";
+import { db } from "@/modules/db";
+import { sendMail } from "@/modules/mail";
+
+function create() {
+  const e = env();
+  return betterAuth({
+    appName: "Curso Online",
+    baseURL: e.APP_URL,
+    secret: e.AUTH_SECRET,
+    trustedOrigins: [e.APP_URL],
+    database: prismaAdapter(db, { provider: "postgresql", transaction: true }),
+    user: {
+      additionalFields: {
+        role: { type: "string", input: false, defaultValue: "USER" },
+        status: { type: "string", input: false, defaultValue: "ACTIVE" },
+      },
+    },
+    emailAndPassword: {
+      enabled: true,
+      requireEmailVerification: true,
+      minPasswordLength: 10,
+      revokeSessionsOnPasswordReset: true,
+      sendResetPassword: async ({ user, url }) =>
+        sendMail({
+          to: user.email,
+          subject: "Crea una contraseña nueva",
+          text: "Recibimos un pedido para cambiar tu contraseña. El enlace vence en una hora. Si no fuiste tú, ignora este mensaje.",
+          url,
+          action: "Crear contraseña",
+        }),
+    },
+    emailVerification: {
+      sendOnSignUp: true,
+      sendOnSignIn: true,
+      autoSignInAfterVerification: true,
+      sendVerificationEmail: async ({ user, url }) =>
+        sendMail({
+          to: user.email,
+          subject: "Confirma tu correo",
+          text: "Confirma tu correo para activar tu cuenta. El enlace vence en una hora.",
+          url,
+          action: "Confirmar correo",
+        }),
+    },
+    socialProviders:
+      e.GOOGLE_CLIENT_ID && e.GOOGLE_CLIENT_SECRET
+        ? { google: { clientId: e.GOOGLE_CLIENT_ID, clientSecret: e.GOOGLE_CLIENT_SECRET } }
+        : {},
+    session: { expiresIn: 60 * 60 * 24 * 14, updateAge: 60 * 60 * 24 },
+    databaseHooks: {
+      session: {
+        create: {
+          before: async (session, ctx) => {
+            const user = await db.user.findUnique({
+              where: { id: session.userId },
+              select: { role: true, status: true },
+            });
+            if (!user || user.status !== "ACTIVE") {
+              throw new APIError("FORBIDDEN", { code: "ACCOUNT_SUSPENDED", message: "Cuenta suspendida" });
+            }
+            // Google no pasa por la verificación en dos pasos, obligatoria para administrar.
+            if (user.role === "ADMIN" && ctx?.path?.startsWith("/callback")) {
+              throw new APIError("FORBIDDEN", { code: "ADMIN_NEEDS_PASSWORD", message: "Ingresa con contraseña" });
+            }
+          },
+        },
+      },
+    },
+    rateLimit: { enabled: true, storage: "database", window: 60, max: 100 },
+    advanced: {
+      useSecureCookies: e.APP_URL.startsWith("https://"),
+      ipAddress: { ipAddressHeaders: [e.CLIENT_IP_HEADER] },
+    },
+    plugins: [twoFactor({ issuer: "Curso Online" }), nextCookies()],
+  });
+}
+
+let instance: ReturnType<typeof create> | undefined;
+export const auth = () => (instance ??= create());
+export const googleEnabled = () => Boolean(env().GOOGLE_CLIENT_ID);
