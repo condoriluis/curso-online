@@ -1,0 +1,19 @@
+name: codespaces
+on:
+  push:
+    paths: [".devcontainer/**", ".github/workflows/codespaces.yml"]
+permissions:
+  contents: read
+jobs:
+  prueba:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: npx --yes @devcontainers/cli up --workspace-folder . --skip-post-attach
+      - name: El sitio responde y tiene datos
+        run: |
+          npx --yes @devcontainers/cli exec --workspace-folder . bash -c '
+            node .devcontainer/iniciar.mjs &
+            for i in $(seq 60); do curl -sf localhost:3000/api/salud && break; sleep 1; done
+            curl -sf localhost:3000/cursos | grep -q "Python"'

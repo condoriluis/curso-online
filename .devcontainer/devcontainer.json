@@ -1,0 +1,11 @@
+{
+  "name": "Curso Online",
+  "dockerComposeFile": "compose.yml",
+  "service": "app",
+  "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
+  "updateContentCommand": "bash .devcontainer/preparar.sh",
+  "postAttachCommand": "node .devcontainer/iniciar.mjs",
+  "forwardPorts": [3000],
+  "portsAttributes": { "3000": { "label": "Curso Online", "onAutoForward": "openBrowser" } },
+  "otherPortsAttributes": { "onAutoForward": "ignore" }
+}

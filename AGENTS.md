@@ -17,6 +17,7 @@ Plataforma de cursos online con varios instructores y panel de administración. 
 | `src/jobs.ts` | Tareas de cada hora |
 | `prisma/` | Modelo, migraciones y datos de ejemplo |
 | `tests/`, `e2e/` | Pruebas de reglas y de navegador |
+| `.devcontainer/` | Entorno de prueba en GitHub Codespaces |
 
 ## Comprobar
 ```bash

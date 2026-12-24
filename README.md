@@ -5,6 +5,9 @@ Plataforma de cursos online con varios instructores y panel de administración.
 **Funciona hoy:** inicio, catálogo con búsqueda y filtros, fichas, clases de muestra, perfiles de instructor, autoría de cursos con video y revisión, área de estudio con avance, cuestionarios, notas, preguntas y certificados verificables, avisos, carrito, cupones, suscripciones y pagos en bolivianos por QR o transferencia con reembolsos, cuentas con verificación en dos pasos, solicitudes para enseñar y administración de usuarios, solicitudes, cursos destacados, categorías, auditoría, ganancias y retiros de instructores, reparto de suscripciones, reportes con CSV, moderación, marca, páginas y textos editables, descarga de datos y eliminación de cuenta.
 **Para publicar falta** un servidor con dominio, un servicio de correo, tus datos de cobro y revisar los textos legales. Consulta la [guía de operación](docs/operacion.md) y el [plan](docs/specs/04-plan.md).
 
+## Probar sin instalar nada
+[Abre el proyecto en GitHub Codespaces](https://codespaces.new/condoriluis/curso-online) y espera unos minutos: instala, carga datos de ejemplo y abre el sitio en una dirección temporal que solo ves tú. Las cuentas y los correos aparecen en la terminal. Al terminar, detén el Codespace para no gastar tus horas gratuitas. Es solo para probar; para publicar sigue la [guía de operación](docs/operacion.md).
+
 ## Empezar en tu computadora
 Necesitas Node.js 22.12 o superior y PostgreSQL 16 o superior. MySQL no sirve para este proyecto.
 
