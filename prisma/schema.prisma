@@ -122,6 +122,9 @@ model User {
   subscription  Subscription?
   redemptions   CouponRedemption[]
   ledger        LedgerEntry[]
+  payouts       Payout[]
+  payoutAccount PayoutAccount?
+  reports       Report[]
 
   @@index([createdAt])
 }
@@ -193,16 +196,18 @@ model RateLimit {
 }
 
 model InstructorProfile {
-  id        String        @id @default(cuid())
-  userId    String        @unique
-  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  slug      String        @unique
-  headline  String
-  bio       String
-  website   String?
-  status    AccountStatus @default(ACTIVE)
-  createdAt DateTime      @default(now())
-  updatedAt DateTime      @updatedAt
+  id            String        @id @default(cuid())
+  userId        String        @unique
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  slug          String        @unique
+  headline      String
+  bio           String
+  website       String?
+  /// Comisión propia; sin valor rige la general
+  commissionPct Int?
+  status        AccountStatus @default(ACTIVE)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
 }
 
 model InstructorApplication {
@@ -279,6 +284,7 @@ model Course {
   certificates Certificate[]
   cartItems    CartItem[]
   orderItems   OrderItem[]
+  ledger       LedgerEntry[]
 
   @@index([status, publishedAt])
   @@index([categoryId])
@@ -635,6 +641,7 @@ model Upload {
 enum UploadKind {
   RECEIPT
   PAYMENT_QR
+  LOGO
 }
 
 /// Un registro por grupo de ajustes; el código valida el contenido y completa lo que falte
@@ -677,16 +684,20 @@ model Subscription {
 }
 
 model SubscriptionPeriod {
-  id             String       @id @default(cuid())
+  id             String              @id @default(cuid())
   subscriptionId String
-  subscription   Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
-  orderItemId    String       @unique
-  orderItem      OrderItem    @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
+  subscription   Subscription        @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  orderItemId    String              @unique
+  orderItem      OrderItem           @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
   start          DateTime
   end            DateTime
   refundedAt     DateTime?
+  /// Cuándo toca repartir el mes siguiente; vacío cuando ya se repartió todo
+  nextSplitAt    DateTime?
+  splits         SubscriptionSplit[]
 
   @@index([subscriptionId, end])
+  @@index([nextSplitAt])
 }
 
 model CartItem {
@@ -747,7 +758,7 @@ model OrderItem {
   discount      Int                 @default(0)
   months        Int?
   commissionPct Int
-  /// [{ userId, pct }], con el titular primero
+  /// Curso: [{ userId, pct }], con el titular primero. Plan: comisiones propias, [{ userId, commissionPct }]
   shares        Json
   refundedAt    DateTime?
   period        SubscriptionPeriod?
@@ -858,21 +869,122 @@ model CouponRedemption {
 enum LedgerType {
   SALE
   REFUND
+  SUBSCRIPTION
+  PAYOUT
+  ADJUSTMENT
 }
 
 /// Solo admite altas. El saldo es la suma de los asientos
+/// Libro de ganancias: solo se agregan filas. El saldo es la suma.
 model LedgerEntry {
-  id          String     @id @default(cuid())
+  id          String             @id @default(cuid())
   userId      String
-  user        User       @relation(fields: [userId], references: [id], onDelete: Restrict)
+  user        User               @relation(fields: [userId], references: [id], onDelete: Restrict)
   type        LedgerType
   amount      Int
   currency    String
   availableAt DateTime
-  itemId      String
-  item        OrderItem  @relation(fields: [itemId], references: [id], onDelete: Restrict)
-  createdAt   DateTime   @default(now())
+  itemId      String?
+  item        OrderItem?         @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  splitId     String?
+  split       SubscriptionSplit? @relation(fields: [splitId], references: [id], onDelete: Restrict)
+  courseId    String?
+  course      Course?            @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  payoutId    String?            @unique
+  payout      Payout?            @relation(fields: [payoutId], references: [id], onDelete: Restrict)
+  note        String             @default("")
+  createdAt   DateTime           @default(now())
 
-  @@unique([itemId, userId, type])
+  @@unique([splitId, courseId, userId])
+  @@index([itemId])
   @@index([userId, createdAt])
+  @@index([createdAt])
+}
+
+/// Un mes de una suscripción, repartido según lo estudiado.
+model SubscriptionSplit {
+  id        String             @id @default(cuid())
+  periodId  String
+  period    SubscriptionPeriod @relation(fields: [periodId], references: [id], onDelete: Restrict)
+  index     Int
+  start     DateTime
+  end       DateTime
+  /// Lo cobrado por el mes, más lo que quedó de los meses sin estudio
+  amount    Int
+  seconds   Int
+  createdAt DateTime           @default(now())
+  entries   LedgerEntry[]
+
+  @@unique([periodId, index])
+}
+
+/// Cuenta bancaria para recibir retiros, cifrada.
+model PayoutAccount {
+  userId    String   @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  details   String
+  updatedAt DateTime @updatedAt
+}
+
+enum PayoutStatus {
+  REQUESTED
+  PAID
+  REJECTED
+  CANCELLED
+}
+
+model Payout {
+  id          String       @id @default(cuid())
+  userId      String
+  user        User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  amount      Int
+  currency    String       @default("BOB")
+  status      PayoutStatus @default(REQUESTED)
+  /// Copia cifrada de la cuenta al momento de pedirlo
+  details     String
+  /// Referencia de la transferencia o motivo del rechazo
+  comments    String       @default("")
+  processedBy String?
+  processedAt DateTime?
+  createdAt   DateTime     @default(now())
+  entry       LedgerEntry?
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
+}
+
+enum ReportTarget {
+  RATING
+  THREAD
+  REPLY
+}
+
+enum ReportStatus {
+  OPEN
+  HIDDEN
+  KEPT
+}
+
+model Report {
+  id         String       @id @default(cuid())
+  targetType ReportTarget
+  targetId   String
+  reporterId String
+  reporter   User         @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  reason     String
+  status     ReportStatus @default(OPEN)
+  resolvedAt DateTime?
+  createdAt  DateTime     @default(now())
+
+  @@unique([targetType, targetId, reporterId])
+  @@index([status, createdAt])
+}
+
+/// Página editable: legales, nosotros, contacto y las que se agreguen.
+model Page {
+  slug      String   @id
+  title     String
+  body      String
+  published Boolean  @default(false)
+  updatedAt DateTime @updatedAt
 }

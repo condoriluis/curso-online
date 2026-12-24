@@ -2,8 +2,8 @@
 
 Plataforma de cursos online con varios instructores y panel de administración.
 
-**Funciona hoy:** inicio, catálogo con búsqueda y filtros, fichas, clases de muestra, perfiles de instructor, autoría de cursos con video y revisión, área de estudio con avance, cuestionarios, notas, preguntas y certificados verificables, avisos, carrito, cupones, suscripciones y pagos en bolivianos por QR o transferencia con reembolsos, cuentas con verificación en dos pasos, solicitudes para enseñar y administración de usuarios, solicitudes, cursos destacados, categorías y auditoría.
-**Falta:** retiros de instructores, reparto de suscripciones, moderación, foro y recompensas. Consulta el [plan](docs/specs/04-plan.md).
+**Funciona hoy:** inicio, catálogo con búsqueda y filtros, fichas, clases de muestra, perfiles de instructor, autoría de cursos con video y revisión, área de estudio con avance, cuestionarios, notas, preguntas y certificados verificables, avisos, carrito, cupones, suscripciones y pagos en bolivianos por QR o transferencia con reembolsos, cuentas con verificación en dos pasos, solicitudes para enseñar y administración de usuarios, solicitudes, cursos destacados, categorías, auditoría, ganancias y retiros de instructores, reparto de suscripciones, reportes con CSV, moderación, y marca, páginas y textos editables.
+**Falta:** foro, recompensas por recomendar y la revisión final de salida. Consulta el [plan](docs/specs/04-plan.md).
 
 ## Empezar en tu computadora
 Necesitas Node.js 22.12 o superior y PostgreSQL 16 o superior. MySQL no sirve para este proyecto.
@@ -38,13 +38,20 @@ El administrador debe activar la verificación en dos pasos antes de entrar al p
 1. En **Administrar, Cobros**, sube el QR de tu banco o completa los datos de la cuenta. Hasta entonces, las compras están cerradas.
 2. Los datos de cobro del ejemplo son ficticios: cámbialos antes de publicar.
 3. Cada comprobante aparece en **Pedidos**. Verifica en tu banco que el dinero llegó y apruébalo: el acceso se da en ese momento.
-4. Programa cada hora los vencimientos y recordatorios:
+4. Programa cada hora los vencimientos, los recordatorios y el reparto de suscripciones:
 
 ```bash
 npm run jobs
 ```
 
 Para confirmar pagos sin revisión manual hace falta un contrato con una pasarela y su adaptador; el punto de conexión está en [02-arquitectura](docs/specs/02-arquitectura.md#pagos).
+
+## Pagar a los instructores
+1. Cada instructor guarda su cuenta y pide el retiro en **Ganancias**.
+2. En **Administrar, Retiros**, transfiere desde tu banco y márcalo como pagado con la referencia.
+
+## Tu marca
+En **Administrar, Contenido** cambias nombre, logo, color, contacto, inicio y páginas. Los textos de términos, privacidad y reembolsos son un punto de partida: hazlos revisar por un abogado antes de publicar.
 
 ## Pruebas
 Define en `.env` `TEST_DATABASE_URL` y `E2E_DATABASE_URL` con dos bases **exclusivas**: se vacían en cada ejecución.
@@ -58,6 +65,7 @@ Define en `.env` `TEST_DATABASE_URL` y `E2E_DATABASE_URL` con dos bases **exclus
 ## Producción
 - No cargues los datos de ejemplo. Aplica las migraciones con `npm run db:deploy`.
 - Regístrate, confirma tu correo y ejecuta `npm run admin -- tu@correo.com` para ser administrador.
+- Conserva `AUTH_SECRET`: cifra las cuentas bancarias de los instructores. Si lo cambias, tendrán que escribirlas otra vez.
 - `CLIENT_IP_HEADER` debe ser una cabecera que tu proxy **sobrescriba**. Si el visitante puede enviarla, evitaría el límite de intentos.
 
 ## Documentación

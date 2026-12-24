@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { normalizeCode } from "@/modules/learning/rules";
 import { buttonClass, Field, PageTitle } from "@/ui/kit";
 
-export const metadata: Metadata = { title: "Verificar un certificado", description: "Comprueba si un certificado de Curso Online es auténtico." };
+export const metadata: Metadata = { title: "Verificar un certificado", description: "Comprueba si un certificado de esta academia es auténtico." };
 
 export default async function Verify({ searchParams }: { searchParams: Promise<{ codigo?: string | string[] }> }) {
   const { codigo } = await searchParams;

@@ -7,6 +7,7 @@ import { plural } from "@/modules/format";
 import { settings } from "@/modules/sales/queries";
 import { quote } from "@/modules/sales/service";
 import { canSell, CURRENCY } from "@/modules/sales/settings";
+import { publicPages } from "@/modules/site/queries";
 import { Checkout } from "@/ui/sales/buttons";
 import { sum } from "@/ui/sales/status";
 import { ButtonLink, Empty, PageTitle } from "@/ui/kit";
@@ -29,7 +30,7 @@ export default async function Pay({ searchParams }: { searchParams: Promise<{ pl
         <Checkout plan={planId} initial={{ subtotal: q.subtotal, discount: q.discount, total: q.total }} currency={CURRENCY} policy={policy} />
         <aside aria-label="Contenido del pedido" className="max-lg:order-first"><h2 className="mb-3 text-xl">Tu pedido</h2>
           <ul className="border-t border-line">{q.lines.map((l) => <li key={l.title} className="num flex justify-between gap-4 border-b border-line py-3"><span>{l.title}{l.months && <span className="block text-sm text-soft">Acceso por {plural(l.months, "mes", "meses")}</span>}</span><span className="shrink-0">{sum(l.price, CURRENCY)}</span></li>)}</ul>
-          <Link className="link mt-3 inline-block text-sm text-soft" href={planId ? "/planes" : "/carrito"}>{planId ? "Elegir otro plan" : "Cambiar carrito"}</Link></aside>
+          <Link className="link mt-3 inline-block text-sm text-soft" href={planId ? "/planes" : "/carrito"}>{planId ? "Elegir otro plan" : "Cambiar carrito"}</Link>{(await publicPages()).filter((p) => p.slug === "reembolsos").map((p) => <Link key={p.slug} className="link mt-2 block text-sm text-soft" href="/reembolsos">Leer la política de reembolso</Link>)}</aside>
       </div>
     </div>
   );

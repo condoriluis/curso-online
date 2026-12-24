@@ -6,6 +6,7 @@ import { enroll } from "@/modules/learning/actions";
 import { RunButton, useAction } from "../editor/action";
 import { Check } from "../editor/forms";
 import { buttonClass, Field, inputClass, Notice } from "../kit";
+import { fileClass, useFile } from "../upload";
 import { Totals } from "./status";
 
 function Wide({ label, busy, work, to }: { label: string; busy: string; work: () => ReturnType<typeof enroll>; to: string }) {
@@ -55,29 +56,6 @@ export function Checkout({ plan, initial, currency, policy }: { plan: string | n
     </div>
   );
 }
-
-/** Envía el archivo tal cual; el servidor lo valida y lo convierte. */
-function useFile(url: (form: FormData) => string, done?: () => void) {
-  const router = useRouter();
-  const [state, setState] = useState<{ busy: boolean; error?: string }>({ busy: false });
-  async function submit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const form = new FormData(e.currentTarget), file = form.get("file") as File;
-    if (!file.size) return setState({ busy: false, error: "Elige un archivo." });
-    if (file.size > 8 * 1024 ** 2) return setState({ busy: false, error: "El archivo supera el límite de 8 MB." });
-    setState({ busy: true });
-    try {
-      const r = await fetch(url(form), { method: "POST", body: file });
-      const error = r.ok ? undefined : ((await r.json().catch(() => ({}))) as { error?: string }).error ?? "No pudimos guardar el archivo. Vuelve a intentarlo.";
-      setState({ busy: false, error });
-      if (!error) { done?.(); router.refresh(); }
-    } catch {
-      setState({ busy: false, error: "Se cortó la conexión. Vuelve a intentarlo." });
-    }
-  }
-  return { ...state, submit };
-}
-const fileClass = "block w-full rounded-md border border-field bg-panel p-2.5 file:mr-4 file:rounded-sm file:border-0 file:bg-tint file:px-3 file:py-2 file:font-semibold file:text-action";
 
 export function ReceiptForm({ order }: { order: string }) {
   const f = useFile((form) => `/api/comprobantes?${new URLSearchParams({ pedido: order, operacion: String(form.get("reference")) })}`);

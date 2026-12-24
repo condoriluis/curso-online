@@ -52,13 +52,12 @@ export function monthStart(now = new Date()) {
 }
 export async function salesSummary() {
   const since = monthStart();
-  const [receipts, refunds, income, returned, subscribers] = await Promise.all([
-    db.order.count({ where: toReview }), db.order.count({ where: withRefund }),
+  const [income, returned, subscribers] = await Promise.all([
     db.order.aggregate({ where: { status: { in: ["PAID", "REFUNDED"] }, paidAt: { gte: since } }, _sum: { total: true }, _count: true }),
     db.refund.aggregate({ where: { status: "DONE", processedAt: { gte: since } }, _sum: { amount: true } }),
     db.subscription.count({ where: { currentPeriodEnd: { gt: new Date() } } }),
   ]);
-  return { receipts, refunds, orders: income._count, income: (income._sum.total ?? 0) - (returned._sum.amount ?? 0), subscribers };
+  return { orders: income._count, income: (income._sum.total ?? 0) - (returned._sum.amount ?? 0), subscribers };
 }
 /** Ventas del mes de un instructor, ya descontada la comisión. */
-export const monthEarnings = async (userId: string) => (await db.ledgerEntry.aggregate({ where: { userId, createdAt: { gte: monthStart() } }, _sum: { amount: true } }))._sum.amount ?? 0;
+export const monthEarnings = async (userId: string) => (await db.ledgerEntry.aggregate({ where: { userId, type: { not: "PAYOUT" }, createdAt: { gte: monthStart() } }, _sum: { amount: true } }))._sum.amount ?? 0;

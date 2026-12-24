@@ -5,27 +5,20 @@ import { categoryTree, homeData } from "@/modules/catalog/queries";
 import { duration, plural } from "@/modules/format";
 import { CourseCard, tone } from "@/ui/course";
 import { plansOnSale } from "@/modules/sales/queries";
+import { site } from "@/modules/site/queries";
 import { Plans } from "@/ui/sales/plans";
 import { buttonClass, inputClass } from "@/ui/kit";
 
-const questions = [
-  ["¿Necesito experiencia previa?", "Depende del curso. Cada ficha indica el nivel y qué conviene saber antes de empezar."],
-  ["¿Puedo ver algo antes de decidir?", "Sí. Los cursos tienen una clase de muestra que puedes leer sin crear una cuenta."],
-  ["¿Puedo estudiar desde el teléfono?", "Sí. Todo el sitio funciona en teléfono, tableta y computadora."],
-  ["¿Cómo pago?", "En bolivianos, con QR o transferencia desde tu banco. Envías el comprobante y te damos acceso cuando confirmamos el pago."],
-  ["¿Puedo enseñar aquí?", "Sí. Envía una solicitud con tu tema y experiencia; revisamos cada una antes de abrir el panel de instructor."],
-];
-
 export default async function Home() {
-  const [{ featured, instructors, reviews }, categories, plans] = await Promise.all([homeData(), categoryTree(), plansOnSale()]);
+  const [{ featured, instructors, reviews }, categories, plans, s] = await Promise.all([homeData(), categoryTree(), plansOnSale(), site()]);
   const lead = featured[0];
   return (
     <>
       <section className="border-b border-line bg-panel">
         <div className="wrap grid items-center gap-12 py-12 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:py-20">
           <div>
-            <h1 className="text-[clamp(2.6rem,6.5vw,4.6rem)] leading-[0.98]">Aprende haciendo algo que puedas mostrar</h1>
-            <p className="mt-6 max-w-[34rem] text-lg text-soft">Cada curso es un proyecto completo. Mira el temario, prueba una clase y avanza a tu ritmo.</p>
+            <h1 className="text-[clamp(2.6rem,6.5vw,4.6rem)] leading-[0.98]">{s.heroTitle}</h1>
+            <p className="mt-6 max-w-[34rem] text-lg text-soft">{s.heroText}</p>
             <Form action="/cursos" role="search" className="mt-8 flex max-w-[34rem] gap-2">
               <label htmlFor="buscar" className="sr-only">Buscar cursos</label>
               <input id="buscar" name="q" type="search" maxLength={80} placeholder="¿Qué quieres aprender?" className={inputClass} />
@@ -106,17 +99,17 @@ export default async function Home() {
         </section>
       )}
 
-      <section className="wrap grid gap-8 pt-20 lg:grid-cols-[1fr_1.6fr]" aria-labelledby="preguntas">
+      {s.faqs.length > 0 && <section className="wrap grid gap-8 pt-20 lg:grid-cols-[1fr_1.6fr]" aria-labelledby="preguntas">
         <h2 id="preguntas" className="text-3xl">Preguntas frecuentes</h2>
         <div className="border-t border-line">
-          {questions.map(([q, a]) => (
+          {s.faqs.map(({ q, a }) => (
             <details key={q} className="group border-b border-line">
               <summary className="flex items-center justify-between gap-4 py-4 text-lg font-semibold">{q}<span aria-hidden className="text-2xl font-normal text-action group-open:rotate-45">+</span></summary>
               <p className="max-w-prose pb-5 text-soft">{a}</p>
             </details>
           ))}
         </div>
-      </section>
+      </section>}
     </>
   );
 }

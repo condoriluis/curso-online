@@ -4,7 +4,7 @@ import { salesSettings } from "./settings";
 
 const text = (max: number) => z.string().trim().max(max, `Usa como máximo ${max} caracteres.`);
 /** Convierte "150" o "150,50" en centavos. */
-const amount = z.string().trim().regex(/^\d{1,5}([.,]\d{1,2})?$/, "Escribe un monto, por ejemplo 150 o 150,50.").transform((v) => Math.round(Number(v.replace(",", ".")) * 100)).refine((v) => v > 0, "Escribe un monto mayor que 0.");
+export const amount = z.string().trim().regex(/^\d{1,5}([.,]\d{1,2})?$/, "Escribe un monto, por ejemplo 150 o 150,50.").transform((v) => Math.round(Number(v.replace(",", ".")) * 100)).refine((v) => v > 0, "Escribe un monto mayor que 0.");
 const count = (max: number) => z.coerce.number({ error: "Escribe un número." }).int("Usa un número entero.").min(1, "Usa 1 o más.").max(max, `Usa como máximo ${max}.`);
 /** Los días se cuentan en hora de Bolivia. */
 const day = (time: string) => z.union([z.literal(""), z.iso.date("Elige una fecha.")]).transform((v) => (v ? new Date(`${v}T${time}-04:00`) : null));

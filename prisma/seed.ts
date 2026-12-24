@@ -3,6 +3,9 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { newCode } from "../src/modules/learning/rules";
 import { hashPassword } from "better-auth/crypto";
 import { PrismaClient, type Level } from "../src/generated/prisma/client";
+import { starters } from "../src/modules/site/pages";
+import { splitSubscriptions } from "../src/modules/earnings/service";
+import { addToCart, confirmGateway, createOrder, quote } from "../src/modules/sales/service";
 import { normalize, slugify } from "../src/modules/catalog/filters";
 
 if (process.env.NODE_ENV === "production") throw new Error("Los datos de ejemplo no se cargan en producción.");
@@ -126,6 +129,32 @@ async function sales(students: { id: string }[]) {
   } });
 }
 
+/** Medio año de ventas confirmadas y una suscripción estudiada, para que los reportes y saldos tengan qué mostrar. */
+async function earnings() {
+  const people = [await person("Rosa Aguilar", "rosa@example.com"), await person("Mateo Quiroga", "mateo@example.com")];
+  const slugs = ["sql-para-responder-preguntas", "interfaces-con-react-y-typescript", "apis-seguras-con-node-js", "analisis-de-datos-con-python", "sistemas-de-diseno-que-se-usan", "cobra-bien-tu-trabajo-independiente"];
+  const ago = (days: number) => new Date(Date.now() - days * 86400_000);
+  let n = 0;
+  async function pay(user: { id: string }, planId: string | null, now: Date) {
+    const actor = { id: user.id, role: "USER" as const, status: "ACTIVE" as const, isInstructor: false }, want = { planId, code: "" };
+    const { total } = await quote(db, actor, want, now);
+    const { number } = await createOrder(db, actor, { ...want, expectedTotal: total, billingName: "", billingTaxId: "" }, now);
+    await confirmGateway(db, { provider: "ejemplo", eventId: `ejemplo-${++n}`, number, amount: total, currency: "BOB", reference: `EJ-${n}` }, now);
+  }
+  const annual = await db.plan.findFirstOrThrow({ where: { months: 12 } });
+  await pay(people[1]!, annual.id, ago(100));
+  for (const [i, slug] of slugs.entries()) {
+    const course = await db.course.findUniqueOrThrow({ where: { slug } });
+    await addToCart(db, { id: people[0]!.id, role: "USER", status: "ACTIVE", isInstructor: false }, course.id);
+    await pay(people[0]!, null, ago(165 - i * 32));
+    if (i > 3) continue;
+    await db.enrollment.create({ data: { userId: people[1]!.id, courseId: course.id, source: "SUBSCRIPTION", createdAt: ago(98) } });
+    for (const d of [95, 60, 30]) await db.watchTime.create({ data: { userId: people[1]!.id, courseId: course.id, date: new Date(ago(d - i).toISOString().slice(0, 10)), seconds: 1200 + i * 700 } });
+  }
+  await splitSubscriptions(db);
+  await db.notification.deleteMany();
+}
+
 async function main() {
   if (await db.user.count()) return console.log("La base ya tiene usuarios: no se cargaron datos de ejemplo.");
   await person("Admin de ejemplo", "admin@example.com", "ADMIN");
@@ -179,6 +208,9 @@ async function main() {
   }
   await study(teachers, students);
   await sales(students);
+  await earnings();
+  await db.page.createMany({ data: Object.entries(starters).map(([slug, p]) => ({ slug, ...p, published: true })) });
+  await db.setting.create({ data: { key: "site", value: { email: "hola@example.com", whatsapp: "59170000000", address: "La Paz, Bolivia" } } });
   console.log(`Datos de ejemplo listos. Contraseña de todas las cuentas: ${PASSWORD}\n  Administrador: admin@example.com\n  Instructora:   marina@example.com\n  Estudiante:    lucia@example.com`);
 }
 

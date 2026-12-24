@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { canUseAdmin, isAdmin } from "@/modules/auth/policy";
 import { requireUser } from "@/modules/auth/session";
 import { db } from "@/modules/db";
@@ -33,7 +34,7 @@ export default async function Security({ searchParams }: { searchParams: Promise
           <section><h2 className="mb-5 text-2xl">Verificación en dos pasos</h2><TwoFactor enabled={Boolean(user.twoFactorEnabled)} required={isAdmin(user)} /></section>
           <section><h2 className="mb-5 text-2xl">Contraseña</h2><PasswordForm /></section>
         </>
-      ) : <p>Ingresas con Google. Para usar también una contraseña, <a className="link" href="/recuperar">pide un enlace para crearla</a>.</p>}
+      ) : <p>Ingresas con Google. Para usar también una contraseña, <Link className="link" href="/recuperar">pide un enlace para crearla</Link>.</p>}
       <section><h2 className="mb-5 text-2xl">Sesiones abiertas</h2>
         <ul className="mb-5 border-t border-line">{sessions.map((s) => (
           <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-3.5"><span className="font-medium">{device(s.userAgent)} {s.id === user.sessionId && <Tag strong>Esta sesión</Tag>}</span><span className="num text-sm text-soft">Desde {dateTime(s.createdAt)}</span></li>

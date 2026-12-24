@@ -23,7 +23,8 @@ Cada fase termina con pruebas en verde y algo utilizable.
 | 3. Autoría | Hecha. Video en almacenamiento propio; falta la conversión a varias calidades |
 | 4. Aprendizaje | Hecha. Inscripción gratuita o manual; el límite de dispositivos y la marca de agua van en la fase 8 |
 | 5. Ventas | Hecha con QR y transferencia. Falta el adaptador de una pasarela, que exige contrato de comercio, y la factura electrónica |
-| 6 a 8 | Pendientes |
+| 6. Ganancias y admin | Hecha. Los retiros se transfieren desde el banco y se registran en el panel |
+| 7 y 8 | Pendientes |
 
 Las fases 0 a 4 no dependen de la pasarela de pago.
 

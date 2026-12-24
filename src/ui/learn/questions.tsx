@@ -2,6 +2,7 @@
 import { useState } from "react";
 import * as a from "@/modules/learning/actions";
 import { useAction } from "../editor/action";
+import { Report } from "../moderation";
 import { buttonClass, Field, inputClass, Tag } from "../kit";
 
 export type ReplyView = { id: string; body: string; author: string; date: string; mine: boolean; isInstructor: boolean; hidden: boolean };
@@ -38,6 +39,7 @@ export function Thread({ thread: t, teaches, heading: H = "h3" }: { thread: Thre
           <div className="mt-1 flex gap-4">
             {r.mine && <button type="button" className={small} disabled={pending} onClick={() => { if (confirm("¿Eliminar tu respuesta?")) act(() => a.changeReply(r.id, "delete")); }}>Eliminar</button>}
             {teaches && !r.mine && <button type="button" className={small} disabled={pending} onClick={() => act(() => a.changeReply(r.id, r.hidden ? "show" : "hide"))}>{r.hidden ? "Mostrar" : "Ocultar"}</button>}
+            {!r.mine && !teaches && <Report type="REPLY" target={r.id} />}
           </div>
         </li>
       ))}</ul>}
@@ -52,6 +54,7 @@ export function Thread({ thread: t, teaches, heading: H = "h3" }: { thread: Thre
           <button type="button" className={buttonClass("secondary", true)} aria-label={`Responder a ${t.title}`} onClick={() => setOpen(true)}>Responder</button>
           {(t.mine || teaches) && <button type="button" className={small} disabled={pending} onClick={() => act(() => a.changeThread(t.id, t.resolved ? "reopen" : "resolve"))}>{t.resolved ? "Volver a abrir" : "Marcar como resuelta"}</button>}
           {teaches && !t.mine && <button type="button" className={small} disabled={pending} onClick={() => act(() => a.changeThread(t.id, t.hidden ? "show" : "hide"))}>{t.hidden ? "Mostrar" : "Ocultar"}</button>}
+          {!t.mine && !teaches && <Report type="THREAD" target={t.id} />}
           {t.mine && !t.replies.length && <button type="button" className={small} disabled={pending} onClick={() => { if (confirm("¿Eliminar tu pregunta?")) act(() => a.changeThread(t.id, "delete")); }}>Eliminar</button>}
         </div>
       )}

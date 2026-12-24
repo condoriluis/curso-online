@@ -65,6 +65,8 @@ El acceso a una lección se decide en una sola función: muestra gratuita, compr
 - Videos y recursos por `/api/archivos/[id]`, que comprueba el acceso en cada petición. Quien tiene acceso puede guardar una copia; esto no lo impide.
 - Las subidas van en partes de 8 MB y se retoman tras un corte. El tipo se reconoce por el contenido, no por el nombre. Las portadas se vuelven a codificar, lo que elimina la ubicación de la foto.
 - La carpeta de archivos es local: con más de un servidor hace falta un volumen compartido. Debe incluirse en las copias de seguridad.
+- La cuenta bancaria de cada instructor se cifra con AES-256-GCM y una clave derivada de `AUTH_SECRET`. Si ese secreto cambia, hay que volver a escribir las cuentas.
+- Los CSV neutralizan las celdas que una hoja de cálculo tomaría por fórmulas.
 - Secretos solo en variables de entorno. **El repositorio es público**: ni claves, ni datos reales, ni volcados.
 - Exportación y eliminación de cuenta, conservando los registros contables exigidos.
 
@@ -78,13 +80,11 @@ El acceso a una lección se decide en una sola función: muestra gratuita, compr
 | Trabajo | Frecuencia |
 |---|---|
 | Enviar correos y avisos, con reintentos | Al encolarse |
-| Vencer pedidos y recordar renovaciones (`npm run jobs`) | Cada hora |
+| `npm run jobs`: vencer pedidos, recordar renovaciones, repartir suscripciones y enviar el resumen diario a administración | Cada hora |
 | Conciliar pagos pendientes, cuando haya pasarela | Cada 15 minutos |
-| Liberar saldos tras el plazo de reembolso | Diario |
-| Repartir la suscripción entre instructores | Mensual |
 | Borrar subidas abandonadas y sesiones vencidas | Diario |
 
-Todos se pueden repetir sin duplicar efectos.
+Todos se pueden repetir sin duplicar efectos y se ponen al día si no corrieron. Los saldos se liberan solos: cada asiento lleva su fecha de disponibilidad.
 
 ## Operación
 - Entornos separados: local, prueba y producción, con claves distintas.

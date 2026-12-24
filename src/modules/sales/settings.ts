@@ -16,6 +16,8 @@ export const salesSettings = z.object({
   commissionPct: int(0, 100).default(30),
   refundDays: int(0, 90).default(7),
   refundMaxPct: int(1, 100).default(20),
+  payoutMin: int(1, 100_000).default(350),
+  sellCourses: z.boolean().default(true),
   graceDays: int(0, 30).default(3),
 });
 export type SalesSettings = z.infer<typeof salesSettings>;

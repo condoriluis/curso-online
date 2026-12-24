@@ -99,7 +99,7 @@ describe("comprar", () => {
   it("copia precio, comisión y reparto: cambiarlos después no altera la venta", async () => {
     const o = await buy(buyer, { courses: [a] });
     await db.course.update({ where: { id: a }, data: { price: 99900 } });
-    await s.updateSettings(db, admin, { bank: "B", accountHolder: "T", accountNumber: "1", accountTaxId: "", instructions: "", orderHours: 48, commissionPct: 90, refundDays: 7, refundMaxPct: 20, graceDays: 3 });
+    await s.updateSettings(db, admin, { bank: "B", accountHolder: "T", accountNumber: "1", accountTaxId: "", instructions: "", orderHours: 48, commissionPct: 90, refundDays: 7, refundMaxPct: 20, payoutMin: 350, sellCourses: true, graceDays: 3 });
     await pay(buyer, o.number);
     expect(await balance(owner)).toBe(4690);
   });

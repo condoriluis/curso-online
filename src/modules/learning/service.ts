@@ -202,7 +202,7 @@ export async function editNote(db: PrismaClient, actor: Actor, id: string, body:
 
 /* Preguntas */
 /** Pregunta quien estudia el curso; quien lo enseña o administra puede leer y responder. */
-async function forumAccess(tx: Tx, actor: Actor, lessonId: string) {
+export async function forumAccess(tx: Tx, actor: Actor, lessonId: string) {
   const lesson = await findLesson(tx, lessonId);
   if (!lesson) throw new RuleError("Esa clase ya no está disponible.");
   const course = lesson.module.course;
@@ -284,6 +284,12 @@ export async function changeReply(db: PrismaClient, actor: Actor, replyId: strin
 }
 
 /* Reseñas */
+/** La valoración pública cuenta solo reseñas visibles. */
+export async function refreshRating(tx: Prisma.TransactionClient, courseId: string) {
+  await tx.$queryRaw`SELECT 1 FROM "Course" WHERE "id" = ${courseId} FOR UPDATE`;
+  const { _avg, _count } = await tx.rating.aggregate({ where: { courseId, status: "VISIBLE" }, _avg: { stars: true }, _count: true });
+  await tx.course.update({ where: { id: courseId }, data: { ratingAvg: _avg.stars ?? 0, ratingCount: _count } });
+}
 export async function saveRating(db: PrismaClient, actor: Actor, courseId: string, input: { stars: number; comment: string } | null) {
   await db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT 1 FROM "Course" WHERE "id" = ${courseId} FOR UPDATE`;
@@ -294,7 +300,6 @@ export async function saveRating(db: PrismaClient, actor: Actor, courseId: strin
     const key = { userId_courseId: { userId: actor.id, courseId } };
     if (input) await tx.rating.upsert({ where: key, create: { userId: actor.id, courseId, ...input }, update: input });
     else await tx.rating.deleteMany({ where: { userId: actor.id, courseId } });
-    const { _avg, _count } = await tx.rating.aggregate({ where: { courseId, status: "VISIBLE" }, _avg: { stars: true }, _count: true });
-    await tx.course.update({ where: { id: courseId }, data: { ratingAvg: _avg.stars ?? 0, ratingCount: _count } });
+    await refreshRating(tx, courseId);
   });
 }

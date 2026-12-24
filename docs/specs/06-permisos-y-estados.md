@@ -37,11 +37,27 @@ Se concede si se cumple alguna condición:
 | Pedido | pendiente → pagado, vencido o cancelado; pagado → reembolsado |
 | Pago manual | esperando comprobante → en revisión → aprobado o rechazado; rechazado → en revisión |
 | Suscripción | activa → en gracia → activa o terminada; activa → cancelada → terminada en su fecha; pagar otro período la reactiva |
-| Retiro | solicitado → aprobado → pagado; solicitado → rechazado |
+| Retiro | solicitado → pagado, rechazado o cancelado por quien lo pidió |
+| Reporte | abierto → descartado o contenido oculto |
 | Solicitud de instructor | enviada → aprobada o rechazada |
 | Recompensa | pendiente → disponible o anulada |
 
 Cualquier otra transición es un error y no cambia nada.
+
+## Ganancias
+- **Comisión:** la propia del titular del curso o, si no tiene, la general. Se copia al pedido; cambiarla no altera pedidos anteriores.
+- **Venta de un curso:** lo pagado menos la comisión se divide según el porcentaje de cada instructor. Queda disponible al terminar el plazo de reembolso.
+- **Suscripción:** lo pagado se divide entre los meses del período. Al terminar cada mes se reparte entre los cursos estudiados con la suscripción, según el tiempo de cada uno. Los cursos comprados no cuentan.
+- **Tiempo de estudio:** minutos vistos en los videos; en lecturas, archivos y cuestionarios, la duración indicada al completarlos, con un máximo de 30 minutos.
+- **Mes sin estudio:** su monto pasa al mes siguiente. Si nunca estudia, queda en la plataforma.
+- **Reembolso:** revierte todo lo asentado por esa compra y detiene los repartos siguientes.
+- **Retiro:** uno abierto por persona, desde el mínimo configurado. El monto queda reservado y se descuenta al marcarlo pagado. Si el saldo bajó mientras tanto, no se puede pagar.
+- **Cuenta bancaria:** cambiarla avisa por correo; si es reciente, se advierte a quien paga.
+- **Ajuste:** solo administración, con motivo visible para la persona. No se borra: se corrige con otro.
+
+## Moderación
+- Cada persona reporta un contenido una vez, y solo si puede verlo y no es suyo.
+- Ocultar no borra. Una reseña oculta deja de contar en la valoración del curso.
 
 ## Casos límite
 - **Cambios en un curso publicado:** textos y lecciones nuevas salen al guardar; precio y título vuelven a revisión sin retirar el curso.

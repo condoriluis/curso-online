@@ -7,6 +7,8 @@ const schema = z
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
     DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
     APP_URL: z.url({ protocol: /^https?$/ }).transform((v) => v.replace(/\/+$/, "")),
+    /** Nombre que muestra la app de códigos al activar los dos pasos. */
+    APP_NAME: z.string().min(1).default("Curso Online"),
     AUTH_SECRET: z.string().min(32, "usa 32 caracteres o más"),
     SMTP_URL: optional,
     MAIL_FROM: z.string().default("Curso Online <no-responder@example.com>"),

@@ -46,7 +46,7 @@ En móvil el temario se abre como panel y el video queda fijo arriba.
 | `/instructor/cursos/[id]` | Pestañas: datos, temario, precio, instructores, vista previa y envío a revisión con lista de requisitos |
 | `/instructor/alumnos` | Progreso por curso, sin correos; conceder un intento extra |
 | `/instructor/preguntas` | Bandeja con filtros y respuesta |
-| `/instructor/ganancias` | Saldos, movimientos y retiros |
+| `/instructor/ganancias` | Saldos, retiros, ingresos por curso, movimientos con CSV y cuenta bancaria |
 
 Los borradores se guardan solos; los cursos publicados, con un botón. Para enviar a revisión: subtítulo, descripción, dos resultados de aprendizaje, al menos una clase visible y todas las visibles completas. La portada es opcional: sin imagen se muestra el temario.
 
@@ -56,16 +56,17 @@ Los borradores se guardan solos; los cursos publicados, con un botón. Para envi
 | `/admin` | Ingresos, suscripciones activas, altas, pendientes por atender |
 | `/admin/usuarios` | Buscar, rol, suspender y cerrar sesiones |
 | `/admin/usuarios/[id]` | Inscribir, retirar acceso y revocar o restablecer certificados |
-| `/admin/instructores` | Solicitudes, comisión y suspensión |
+| `/admin/instructores` | Solicitudes para enseñar |
 | `/admin/cursos` | Cola de revisión y destacados |
 | `/admin/cursos/[id]` | Requisitos, clases, cambios propuestos, decisión con comentarios, historial y archivado |
 | `/admin/categorias` | Árbol y orden |
 | `/admin/pedidos`, `/admin/pedidos/[numero]` | Filtros, búsqueda, comprobantes y reembolsos |
 | `/admin/suscripciones` | Planes y personas suscritas |
-| `/admin/retiros` | Instructores y recompensas; aprobar, rechazar y marcar pagado |
+| `/admin/retiros` | Pagar o rechazar, saldos de todos y retiros resueltos |
+| `/admin/retiros/[usuario]` | Saldo, comisión propia, movimientos y ajustes |
 | `/admin/cupones` | Crear, pausar y ver usos |
-| `/admin/moderacion` | Reportes, reseñas, preguntas y foro |
-| `/admin/contenido` | Inicio, páginas y preguntas frecuentes |
+| `/admin/moderacion` | Reportes, reseñas, preguntas y respuestas; el foro en la fase 7 |
+| `/admin/contenido` | Marca, páginas, inicio, preguntas frecuentes, contacto y redes |
 | `/admin/reportes` | Ventas por período, curso e instructor; exportar CSV |
-| `/admin/ajustes` | QR, cuenta bancaria, comisión y plazos; marca y contacto en la fase 6 |
+| `/admin/ajustes` | QR, cuenta bancaria, comisión, plazos, retiro mínimo y venta de cursos sueltos |
 | `/admin/auditoria` | Quién, qué, cuándo, antes y después |

@@ -90,7 +90,7 @@ export function SignIn({ next, google }: { next: string; google: boolean }) {
 
 const Sent = ({ children }: { children: ReactNode }) => <div className="space-y-3" role="status"><h2 className="text-2xl">Revisa tu correo</h2><p>{children}</p><p className="text-soft">Si no lo ves en unos minutos, mira en la carpeta de no deseados.</p></div>;
 
-export function SignUp({ next, google }: { next: string; google: boolean }) {
+export function SignUp({ next, google, legal }: { next: string; google: boolean; legal: { slug: string; title: string }[] }) {
   const [email, setEmail] = useState("");
   const { send, pending, notice } = useAuthForm();
   if (email) return <Sent>Si {email} puede registrarse, le enviamos un enlace para confirmar la cuenta. Si ya tenías una, ingresa con ella.</Sent>;
@@ -107,6 +107,7 @@ export function SignUp({ next, google }: { next: string; google: boolean }) {
         {notice}
         <Submit pending={pending}>Crear cuenta</Submit>
       </form>
+      {legal.length > 0 && <p className="text-sm text-soft">Al crear una cuenta aceptas: {legal.map((l, i) => <span key={l.slug}>{i > 0 && ", "}<Link className="link" href={`/${l.slug}`}>{l.title}</Link></span>)}.</p>}
       <p>¿Ya tienes cuenta? <Link className="link" href={`/ingresar?next=${encodeURIComponent(next)}`}>Ingresar</Link></p>
     </div>
   );

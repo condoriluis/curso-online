@@ -12,7 +12,7 @@ import { sendMail } from "@/modules/mail";
 function create() {
   const e = env();
   return betterAuth({
-    appName: "Curso Online",
+    appName: e.APP_NAME,
     baseURL: e.APP_URL,
     secret: e.AUTH_SECRET,
     trustedOrigins: [e.APP_URL],
@@ -88,7 +88,7 @@ function create() {
       useSecureCookies: e.APP_URL.startsWith("https://"),
       ipAddress: { ipAddressHeaders: [e.CLIENT_IP_HEADER] },
     },
-    plugins: [twoFactor({ issuer: "Curso Online" }), nextCookies()],
+    plugins: [twoFactor({ issuer: e.APP_NAME }), nextCookies()],
   });
 }
 

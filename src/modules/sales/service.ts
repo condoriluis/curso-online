@@ -4,7 +4,7 @@ import { canUseAdmin, isActive, type Actor } from "@/modules/auth/policy";
 import { RuleError } from "@/modules/authoring/service";
 import { enrollmentOf } from "@/modules/learning/access";
 import { money } from "@/modules/format";
-import { addNotice } from "@/modules/notices";
+import { addNotice, tellAdmins } from "@/modules/notices";
 import { addDays, addMonths, applyCoupon, earnings, newOrderNumber, normalizeCoupon, subscriptionState, totals, type Line, type Share } from "./rules";
 import { canSell, CURRENCY, getSettings, salesSettings, type SalesSettings } from "./settings";
 
@@ -24,14 +24,9 @@ const open = { status: "PENDING" as const };
 export const expireOrders = (db: Db, now = new Date()) =>
   db.order.updateMany({ where: { ...open, expiresAt: { lt: now }, payments: { none: { status: "IN_REVIEW" } } }, data: { status: "EXPIRED" } });
 
-/** Avisa a administración de algo que espera su atención. */
-async function tellAdmins(tx: Tx, notice: { title: string; body?: string; href: string }) {
-  const admins = await tx.user.findMany({ where: { role: "ADMIN", status: "ACTIVE" }, select: { id: true } });
-  await addNotice(tx, admins.map((a) => a.id), notice);
-}
-
 /* Carrito */
 async function checkBuyable(db: Db, actor: Actor, courseId: string) {
+  if (!(await getSettings(db)).sellCourses) throw new RuleError("Los cursos se estudian con una suscripción, no por separado.");
   const course = await db.course.findUnique({ where: { id: courseId }, include: { instructors: { orderBy: { isOwner: "desc" } } } });
   if (!course || course.status !== "PUBLISHED") throw new RuleError("Este curso ya no está a la venta.");
   if (course.price === 0) throw new RuleError(`“${course.title}” es gratuito: inscríbete desde su página.`);
@@ -104,11 +99,16 @@ export async function createOrder(db: PrismaClient, actor: Actor, input: Want & 
     const q = await quote(tx, actor, input, now);
     if (q.total !== input.expectedTotal) throw new RuleError(`El total cambió a ${money(q.total, CURRENCY)}. Revísalo y vuelve a confirmar.`);
     if (q.total > 0 && !canSell(settings)) throw new RuleError("Todavía no hay un medio de pago disponible.");
+    // La comisión propia del titular reemplaza a la general, y queda copiada en el pedido.
+    const own = new Map((await tx.instructorProfile.findMany({ where: { commissionPct: { not: null } }, select: { userId: true, commissionPct: true } })).map((p) => [p.userId, p.commissionPct!]));
+    const terms = (l: (typeof q.lines)[number]) => l.planId
+      ? { commissionPct: settings.commissionPct, shares: [...own].map(([userId, commissionPct]) => ({ userId, commissionPct })) }
+      : { commissionPct: own.get(l.shares[0]?.userId ?? "") ?? settings.commissionPct, shares: l.shares };
     const order = await tx.order.create({
       data: {
         number: newOrderNumber(), userId: actor.id, subtotal: q.subtotal, discount: q.discount, total: q.total, currency: CURRENCY, couponCode: q.coupon?.code, billingName: input.billingName, billingTaxId: input.billingTaxId,
         createdAt: now, expiresAt: new Date(now.getTime() + settings.orderHours * 3600_000),
-        items: { create: q.lines.map((l) => ({ courseId: l.courseId, planId: l.planId, title: l.title, price: l.price, discount: l.discount, months: l.months, commissionPct: settings.commissionPct, shares: l.shares })) },
+        items: { create: q.lines.map((l) => ({ courseId: l.courseId, planId: l.planId, title: l.title, price: l.price, discount: l.discount, months: l.months, ...terms(l) })) },
         ...(q.coupon && { redemption: { create: { couponId: q.coupon.id, userId: actor.id } } }),
       },
       include: { user: true },
@@ -157,12 +157,12 @@ async function settle(tx: Tx, orderId: string, now: Date): Promise<Post[]> {
     await tx.cartItem.deleteMany({ where: key });
 
     const parts = earnings(item.price - item.discount, item.commissionPct, item.shares as Share[]);
-    await tx.ledgerEntry.createMany({ data: parts.map((p) => ({ userId: p.userId, type: "SALE" as const, amount: p.amount, currency: order.currency, itemId: item.id, availableAt: addDays(now, settings.refundDays) })) });
+    await tx.ledgerEntry.createMany({ data: parts.map((p) => ({ userId: p.userId, type: "SALE" as const, amount: p.amount, currency: order.currency, itemId: item.id, availableAt: addDays(now, settings.refundDays), createdAt: now })) });
     for (const p of parts) {
       const title = `Vendiste “${item.title}”`, body = `Ganaste ${money(p.amount, order.currency)}.`;
-      await addNotice(tx, [p.userId], { title, body, href: "/instructor" });
+      await addNotice(tx, [p.userId], { title, body, href: "/instructor/ganancias" });
       const to = await tx.user.findFirst({ where: { id: p.userId, status: "ACTIVE", emailNotices: true }, select: { email: true } });
-      if (to) posts.push({ to: to.email, subject: title, text: `${body} Estará disponible al terminar el plazo de reembolso.`, href: "/instructor", action: "Ver el panel" });
+      if (to) posts.push({ to: to.email, subject: title, text: `${body} Estará disponible al terminar el plazo de reembolso.`, href: "/instructor/ganancias", action: "Ver mis ganancias" });
     }
   }
   return posts;
@@ -176,7 +176,7 @@ async function extend(tx: Tx, userId: string, planId: string, itemId: string, mo
   const start = state && state !== "ENDED" ? sub!.currentPeriodEnd : now;
   const end = addMonths(start, months);
   const { id } = await tx.subscription.upsert({ where: { userId }, create: { userId, planId, currentPeriodEnd: end }, update: { planId, currentPeriodEnd: end, cancelledAt: null } });
-  await tx.subscriptionPeriod.create({ data: { subscriptionId: id, orderItemId: itemId, start, end } });
+  await tx.subscriptionPeriod.create({ data: { subscriptionId: id, orderItemId: itemId, start, end, nextSplitAt: months === 1 ? end : addMonths(start, 1) } });
 }
 
 /** `file` ya está guardado; si esto falla, quien llama debe borrarlo. */
@@ -301,9 +301,11 @@ async function doRefund(tx: Tx, item: Item, now: Date) {
     // Sin compra, el acceso pasa a depender de la suscripción; el avance se conserva.
     if (!other) await tx.enrollment.updateMany({ where: { userId, courseId: item.courseId, source: "PURCHASE" }, data: { source: "SUBSCRIPTION" } });
   }
-  const sales = await tx.ledgerEntry.findMany({ where: { itemId: item.id, type: "SALE" } });
-  await tx.ledgerEntry.createMany({ data: sales.map((s) => ({ userId: s.userId, type: "REFUND" as const, amount: -s.amount, currency: s.currency, itemId: item.id, availableAt: s.availableAt })) });
-  for (const s of sales) await addNotice(tx, [s.userId], { title: `Se reembolsó una venta de “${item.title}”`, body: `Se descuentan ${money(s.amount, s.currency)}.`, href: "/instructor" });
+  // Una suscripción pudo dejar varios asientos por persona: se revierte la suma.
+  const entries = await tx.ledgerEntry.findMany({ where: { itemId: item.id, type: { in: ["SALE", "SUBSCRIPTION"] } }, orderBy: { availableAt: "asc" } });
+  const sales = [...Map.groupBy(entries, (e) => e.userId)].map(([userId, own]) => ({ ...own[0]!, userId, amount: own.reduce((s, e) => s + e.amount, 0) }));
+  await tx.ledgerEntry.createMany({ data: sales.map((s) => ({ userId: s.userId, type: "REFUND" as const, amount: -s.amount, currency: s.currency, itemId: item.id, availableAt: s.availableAt, createdAt: now })) });
+  for (const s of sales) await addNotice(tx, [s.userId], { title: `Se reembolsó una venta de “${item.title}”`, body: `Se descuentan ${money(s.amount, s.currency)}.`, href: "/instructor/ganancias" });
 }
 
 /** Aprueba o rechaza una solicitud. El dinero se devuelve a mano; aquí queda la referencia. */

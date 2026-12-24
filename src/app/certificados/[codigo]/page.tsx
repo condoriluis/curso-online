@@ -5,6 +5,7 @@ import { currentUser } from "@/modules/auth/session";
 import { db } from "@/modules/db";
 import { date, duration } from "@/modules/format";
 import { normalizeCode } from "@/modules/learning/rules";
+import { site } from "@/modules/site/queries";
 import { CopyLink } from "@/ui/learn/buttons";
 import { buttonClass, ButtonLink, Notice } from "@/ui/kit";
 
@@ -23,7 +24,7 @@ export default async function CertificatePage({ params }: Props) {
   const url = `${env().APP_URL}/certificados/${c.code}`;
   return (
     <div className="wrap max-w-5xl py-10 lg:py-14">
-      <Notice ok={!c.revokedAt}>{c.revokedAt ? `Este certificado fue revocado el ${date(c.revokedAt)} y ya no es válido.` : "Certificado auténtico, emitido por Curso Online."}</Notice>
+      <Notice ok={!c.revokedAt}>{c.revokedAt ? `Este certificado fue revocado el ${date(c.revokedAt)} y ya no es válido.` : `Certificado auténtico, emitido por ${(await site()).name}.`}</Notice>
       <article className="mt-7 grid overflow-hidden rounded-md border border-line bg-panel sm:grid-cols-[4.5rem_1fr]">
         <div aria-hidden className="cover max-sm:h-4" data-tone="0" />
         <div className="p-7 sm:p-12">

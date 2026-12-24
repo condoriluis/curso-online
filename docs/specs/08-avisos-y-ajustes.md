@@ -12,6 +12,7 @@
 | Curso aprobado o devuelto | Instructor | Sí | Sí |
 | Nueva pregunta | Instructor | Opcional | Sí |
 | Nueva venta | Instructor | Opcional | Sí |
+| Cuenta de retiros cambiada | Instructor | Sí | Sí |
 | Retiro pagado o rechazado | Solicitante | Sí | Sí |
 | Curso, comprobante, solicitud, retiro o reporte por revisar | Admin | Resumen diario | Sí |
 

@@ -65,11 +65,13 @@ La base impide un total que no cuadre, dos comprobantes en revisión, dos reembo
 ## Ganancias y recompensas
 | Tabla | Campos principales |
 |---|---|
-| LedgerEntry | userId, type (hoy SALE y REFUND; después SUBSCRIPTION, REFERRAL, PAYOUT y ADJUSTMENT), amount con signo, currency, availableAt, itemId |
-| Payout | userId, amount, status, reference, processedBy |
+| LedgerEntry | userId, type (SALE, SUBSCRIPTION, REFUND, PAYOUT, ADJUSTMENT; REFERRAL en la fase 7), amount con signo, currency, availableAt, itemId, splitId, courseId, payoutId, note |
+| SubscriptionSplit | periodId + index (único), start, end, amount, seconds |
+| PayoutAccount | userId (único), details cifrado, updatedAt |
+| Payout | userId, amount, status, details (copia cifrada de la cuenta), comments, processedBy, processedAt |
 | Referral | referrerId, referredId (único), orderId, status |
 
-El saldo se calcula sumando asientos; no se guarda como número editable.
+El saldo se calcula sumando asientos; no se guarda como número editable. La base impide dos retiros abiertos por persona y dos asientos de una misma venta.
 
 ## Comunidad y sistema
 | Tabla | Campos principales |
@@ -77,7 +79,7 @@ El saldo se calcula sumando asientos; no se guarda como número editable.
 | ForumCategory, Topic, Post | name, courseId opcional / authorId, title, pinned, locked, status / topicId, authorId, body, status |
 | PostVote | postId + userId (único) |
 | Report | targetType, targetId, reporterId, reason, status |
-| Page | slug (único), title, content, published |
+| Page | slug (único), title, body, published |
 | Setting | key (única), value |
 | Notification | userId, type, data, readAt |
 | AuditLog | actorId, action, targetType, targetId, before, after, ip |
