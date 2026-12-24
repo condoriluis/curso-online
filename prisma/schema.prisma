@@ -1,0 +1,998 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum ApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum CourseStatus {
+  DRAFT
+  IN_REVIEW
+  PUBLISHED
+  RETURNED
+  ARCHIVED
+}
+
+enum Level {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum LessonType {
+  VIDEO
+  TEXT
+  FILE
+  QUIZ
+}
+
+enum AssetKind {
+  IMAGE
+  VIDEO
+  FILE
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  RETURNED
+  WITHDRAWN
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  CANCELLED
+}
+
+enum EnrollmentSource {
+  FREE
+  MANUAL
+  PURCHASE
+  SUBSCRIPTION
+}
+
+enum EnrollmentStatus {
+  ACTIVE
+  REVOKED
+}
+
+enum ContentStatus {
+  VISIBLE
+  HIDDEN
+}
+
+model User {
+  id               String        @id @default(cuid())
+  name             String
+  email            String        @unique
+  emailVerified    Boolean       @default(false)
+  image            String?
+  role             Role          @default(USER)
+  status           AccountStatus @default(ACTIVE)
+  twoFactorEnabled Boolean?      @default(false)
+  /// La persona eliminó su cuenta: quedan las ventas, sin sus datos
+  deletedAt        DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  sessions     Session[]
+  accounts     Account[]
+  twoFactors   TwoFactor[]
+  instructor   InstructorProfile?
+  applications InstructorApplication[]
+  courses      CourseInstructor[]
+  ratings      Rating[]
+  auditLogs    AuditLog[]
+  assets       Asset[]
+  invitations  CourseInvitation[]
+
+  /// Correos que se pueden desactivar: respuestas y preguntas nuevas
+  emailNotices  Boolean            @default(true)
+  enrollments   Enrollment[]
+  progress      LessonProgress[]
+  watchTime     WatchTime[]
+  attempts      QuizAttempt[]
+  quizGrants    QuizGrant[]
+  notes         Note[]
+  threads       Thread[]
+  replies       Reply[]
+  certificates  Certificate[]
+  notifications Notification[]
+  uploads       Upload[]
+  cart          CartItem[]
+  orders        Order[]
+  subscription  Subscription?
+  redemptions   CouponRedemption[]
+  ledger        LedgerEntry[]
+  payouts       Payout[]
+  payoutAccount PayoutAccount?
+  reports       Report[]
+
+  @@index([createdAt])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+model TwoFactor {
+  id                      String    @id @default(cuid())
+  secret                  String
+  backupCodes             String
+  userId                  String
+  user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  verified                Boolean?  @default(true)
+  failedVerificationCount Int?      @default(0)
+  lockedUntil             DateTime?
+
+  @@index([secret])
+  @@index([userId])
+}
+
+model RateLimit {
+  id          String @id @default(cuid())
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+}
+
+model InstructorProfile {
+  id            String        @id @default(cuid())
+  userId        String        @unique
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  slug          String        @unique
+  headline      String
+  bio           String
+  website       String?
+  /// Comisión propia; sin valor rige la general
+  commissionPct Int?
+  status        AccountStatus @default(ACTIVE)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+}
+
+model InstructorApplication {
+  id         String            @id @default(cuid())
+  userId     String
+  user       User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topic      String
+  motivation String
+  sampleUrl  String?
+  status     ApplicationStatus @default(PENDING)
+  reviewNote String?
+  reviewedAt DateTime?
+  createdAt  DateTime          @default(now())
+
+  @@index([status, createdAt])
+  @@index([userId])
+}
+
+model Category {
+  id          String     @id @default(cuid())
+  name        String
+  slug        String     @unique
+  description String     @default("")
+  position    Int        @default(0)
+  parentId    String?
+  parent      Category?  @relation("subcategories", fields: [parentId], references: [id], onDelete: Restrict)
+  children    Category[] @relation("subcategories")
+  courses     Course[]
+}
+
+model Course {
+  id             String       @id @default(cuid())
+  slug           String       @unique
+  title          String
+  subtitle       String
+  description    String
+  level          Level
+  demoUrl        String?
+  outcomes       String[]
+  requirements   String[]
+  /// Precio en la unidad mínima de la moneda (centavos)
+  price          Int
+  currency       String       @default("BOB")
+  inSubscription Boolean      @default(true)
+  status         CourseStatus @default(DRAFT)
+  featured       Boolean      @default(false)
+  publishedAt    DateTime?
+  /// Cambios de un curso ya aprobado que esperan revisión
+  pendingTitle   String?
+  pendingPrice   Int?
+  coverId        String?      @unique
+  cover          Asset?       @relation("cover", fields: [coverId], references: [id], onDelete: SetNull)
+  trailerId      String?      @unique
+  trailer        Asset?       @relation("trailer", fields: [trailerId], references: [id], onDelete: SetNull)
+  /// Título, subtítulo, categoría e instructores en minúsculas y sin tildes
+  searchText     String       @default("")
+  durationSec    Int          @default(0)
+  lessonCount    Int          @default(0)
+  ratingAvg      Float        @default(0)
+  ratingCount    Int          @default(0)
+  categoryId     String
+  category       Category     @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  instructors  CourseInstructor[]
+  modules      Module[]
+  ratings      Rating[]
+  assets       Asset[]            @relation("courseAssets")
+  reviews      CourseReview[]
+  invitations  CourseInvitation[]
+  enrollments  Enrollment[]
+  watchTime    WatchTime[]
+  certificates Certificate[]
+  cartItems    CartItem[]
+  orderItems   OrderItem[]
+  ledger       LedgerEntry[]
+
+  @@index([status, publishedAt])
+  @@index([categoryId])
+}
+
+model CourseInstructor {
+  courseId String
+  course   Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User    @relation(fields: [userId], references: [id], onDelete: Restrict)
+  isOwner  Boolean @default(false)
+  sharePct Int     @default(100)
+
+  @@id([courseId, userId])
+  @@index([userId])
+}
+
+model Module {
+  id       String   @id @default(cuid())
+  courseId String
+  course   Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  title    String
+  position Int
+  lessons  Lesson[]
+
+  @@index([courseId, position])
+}
+
+model Lesson {
+  id          String           @id @default(cuid())
+  moduleId    String
+  module      Module           @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  type        LessonType
+  title       String
+  content     String           @default("")
+  durationSec Int              @default(0)
+  isPreview   Boolean          @default(false)
+  isRequired  Boolean          @default(true)
+  /// Una clase oculta no aparece en el temario público
+  isVisible   Boolean          @default(true)
+  position    Int
+  videoId     String?          @unique
+  video       Asset?           @relation("lessonVideo", fields: [videoId], references: [id], onDelete: SetNull)
+  captionsId  String?          @unique
+  captions    Asset?           @relation("lessonCaptions", fields: [captionsId], references: [id], onDelete: SetNull)
+  resources   LessonResource[]
+  quiz        Quiz?
+  progress    LessonProgress[]
+  notes       Note[]
+  threads     Thread[]
+
+  @@index([moduleId, position])
+}
+
+model Asset {
+  id        String    @id @default(cuid())
+  ownerId   String
+  owner     User      @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  courseId  String
+  course    Course    @relation("courseAssets", fields: [courseId], references: [id], onDelete: Cascade)
+  kind      AssetKind
+  name      String
+  mime      String
+  size      BigInt
+  createdAt DateTime  @default(now())
+
+  coverOf    Course?         @relation("cover")
+  trailerOf  Course?         @relation("trailer")
+  videoOf    Lesson?         @relation("lessonVideo")
+  captionsOf Lesson?         @relation("lessonCaptions")
+  resource   LessonResource?
+
+  @@index([ownerId])
+  @@index([courseId])
+}
+
+model LessonResource {
+  id        String   @id @default(cuid())
+  lessonId  String
+  lesson    Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  assetId   String   @unique
+  asset     Asset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([lessonId])
+}
+
+model Quiz {
+  id          String        @id @default(cuid())
+  lessonId    String        @unique
+  lesson      Lesson        @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  passPct     Int           @default(70)
+  /// Vacío: intentos sin límite
+  maxAttempts Int?
+  shuffle     Boolean       @default(false)
+  questions   Question[]
+  attempts    QuizAttempt[]
+  grants      QuizGrant[]
+}
+
+model Question {
+  id          String   @id @default(cuid())
+  quizId      String
+  quiz        Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  text        String
+  explanation String   @default("")
+  position    Int
+  options     Option[]
+
+  @@index([quizId, position])
+}
+
+model Option {
+  id         String   @id @default(cuid())
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  text       String
+  isCorrect  Boolean  @default(false)
+  position   Int
+
+  @@index([questionId, position])
+}
+
+model CourseReview {
+  id          String       @id @default(cuid())
+  courseId    String
+  course      Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  /// Verdadero si el curso ya estaba aprobado y solo cambian título o precio
+  isChange    Boolean      @default(false)
+  status      ReviewStatus @default(PENDING)
+  note        String       @default("")
+  comments    String       @default("")
+  submittedBy String?
+  reviewedBy  String?
+  reviewedAt  DateTime?
+  createdAt   DateTime     @default(now())
+
+  @@index([status, createdAt])
+  @@index([courseId, createdAt])
+}
+
+model CourseInvitation {
+  id          String           @id @default(cuid())
+  courseId    String
+  course      Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sharePct    Int
+  status      InvitationStatus @default(PENDING)
+  respondedAt DateTime?
+  createdAt   DateTime         @default(now())
+
+  @@index([userId, status])
+  @@index([courseId])
+}
+
+model Rating {
+  id        String        @id @default(cuid())
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId  String
+  course    Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  stars     Int
+  comment   String
+  status    ContentStatus @default(VISIBLE)
+  createdAt DateTime      @default(now())
+
+  @@unique([userId, courseId])
+  @@index([courseId, status, createdAt])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action     String
+  targetType String
+  targetId   String
+  detail     Json?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model Enrollment {
+  id             String           @id @default(cuid())
+  userId         String
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId       String
+  course         Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  source         EnrollmentSource
+  status         EnrollmentStatus @default(ACTIVE)
+  /// Última clase abierta, para continuar donde quedó
+  lastLessonId   String?
+  lastActivityAt DateTime         @default(now())
+  completedAt    DateTime?
+  createdAt      DateTime         @default(now())
+
+  @@unique([userId, courseId])
+  @@index([courseId, status, lastActivityAt])
+}
+
+model LessonProgress {
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonId    String
+  lesson      Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  positionSec Int       @default(0)
+  completedAt DateTime?
+  updatedAt   DateTime  @updatedAt
+
+  @@id([userId, lessonId])
+  @@index([lessonId])
+}
+
+/// Segundos reales de reproducción por día; base del reparto de la suscripción
+model WatchTime {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId  String
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  date      DateTime @db.Date
+  seconds   Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@id([userId, courseId, date])
+  @@index([courseId, date])
+}
+
+model QuizAttempt {
+  id        String   @id @default(cuid())
+  quizId    String
+  quiz      Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scorePct  Int
+  passed    Boolean
+  /// Copia de preguntas y respuestas: el cuestionario puede cambiar después
+  answers   Json
+  createdAt DateTime @default(now())
+
+  @@index([quizId, userId, createdAt])
+}
+
+model QuizGrant {
+  quizId String
+  quiz   Quiz   @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  extra  Int    @default(0)
+
+  @@id([quizId, userId])
+}
+
+model Note {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonId  String
+  lesson    Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  atSec     Int?
+  body      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, lessonId, createdAt])
+}
+
+model Thread {
+  id        String        @id @default(cuid())
+  lessonId  String
+  lesson    Lesson        @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  body      String
+  /// Falso mientras espera a un instructor
+  answered  Boolean       @default(false)
+  resolved  Boolean       @default(false)
+  status    ContentStatus @default(VISIBLE)
+  /// Lo ocultó administración: quien enseña no puede volver a mostrarlo
+  hiddenByAdmin Boolean @default(false)
+  createdAt DateTime      @default(now())
+  replies   Reply[]
+
+  @@index([lessonId, createdAt])
+  @@index([userId, createdAt])
+}
+
+model Reply {
+  id           String        @id @default(cuid())
+  threadId     String
+  thread       Thread        @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  body         String
+  isInstructor Boolean       @default(false)
+  status       ContentStatus @default(VISIBLE)
+  /// Lo ocultó administración: quien enseña no puede volver a mostrarlo
+  hiddenByAdmin Boolean @default(false)
+  createdAt    DateTime      @default(now())
+
+  @@index([threadId, createdAt])
+  @@index([userId, createdAt])
+}
+
+model Certificate {
+  id          String    @id @default(cuid())
+  code        String    @unique
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId    String
+  course      Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  /// Datos copiados al emitir: no cambian con el curso ni con la cuenta
+  studentName String
+  courseTitle String
+  instructors String
+  durationSec Int
+  issuedAt    DateTime  @default(now())
+  revokedAt   DateTime?
+
+  @@unique([userId, courseId])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  body      String    @default("")
+  href      String
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
+}
+
+/**
+ * Ventas. Los montos van en centavos. Pedidos, pagos y asientos no se borran.
+ */
+
+/// Comprobantes de pago y el QR de cobro: archivos privados que no pertenecen a un curso
+model Upload {
+  id        String     @id
+  ownerId   String
+  owner     User       @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  kind      UploadKind
+  mime      String
+  size      Int
+  /// Huella del archivo original, para detectar un comprobante repetido
+  hash      String
+  createdAt DateTime   @default(now())
+  payment   Payment?
+
+  @@index([hash])
+}
+
+enum UploadKind {
+  RECEIPT
+  PAYMENT_QR
+  LOGO
+}
+
+/// Un registro por grupo de ajustes; el código valida el contenido y completa lo que falte
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+model Plan {
+  id          String         @id @default(cuid())
+  name        String
+  description String         @default("")
+  months      Int
+  price       Int
+  currency    String         @default("BOB")
+  active      Boolean        @default(true)
+  createdAt   DateTime       @default(now())
+  orderItems  OrderItem[]
+  subscribers Subscription[]
+}
+
+/// La vigencia se deduce de las fechas: no depende de que un trabajo se ejecute a tiempo
+model Subscription {
+  id               String               @id @default(cuid())
+  userId           String               @unique
+  user             User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+  planId           String
+  plan             Plan                 @relation(fields: [planId], references: [id], onDelete: Restrict)
+  currentPeriodEnd DateTime
+  /// Cancelada: termina en la fecha, sin plazo de gracia ni recordatorios
+  cancelledAt      DateTime?
+  /// Fin de período del que ya se avisó, antes y después de vencer
+  remindedFor      DateTime?
+  endedFor         DateTime?
+  createdAt        DateTime             @default(now())
+  periods          SubscriptionPeriod[]
+
+  @@index([currentPeriodEnd])
+}
+
+model SubscriptionPeriod {
+  id             String              @id @default(cuid())
+  subscriptionId String
+  subscription   Subscription        @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  orderItemId    String              @unique
+  orderItem      OrderItem           @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
+  start          DateTime
+  end            DateTime
+  refundedAt     DateTime?
+  /// Cuándo toca repartir el mes siguiente; vacío cuando ya se repartió todo
+  nextSplitAt    DateTime?
+  splits         SubscriptionSplit[]
+
+  @@index([subscriptionId, end])
+  @@index([nextSplitAt])
+}
+
+model CartItem {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId  String
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, courseId])
+  @@index([courseId])
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  EXPIRED
+  CANCELLED
+  REFUNDED
+}
+
+model Order {
+  id           String            @id @default(cuid())
+  number       String            @unique
+  userId       String
+  user         User              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  status       OrderStatus       @default(PENDING)
+  subtotal     Int
+  discount     Int               @default(0)
+  total        Int
+  currency     String
+  couponCode   String?
+  /// Datos para la factura, si los pide
+  billingName  String            @default("")
+  billingTaxId String            @default("")
+  expiresAt    DateTime
+  paidAt       DateTime?
+  createdAt    DateTime          @default(now())
+  items        OrderItem[]
+  payments     Payment[]
+  redemption   CouponRedemption?
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+/// Copia lo que se vendió: cambiar después el precio, la comisión o el reparto no lo altera
+model OrderItem {
+  id            String              @id @default(cuid())
+  orderId       String
+  order         Order               @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  courseId      String?
+  course        Course?             @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  planId        String?
+  plan          Plan?               @relation(fields: [planId], references: [id], onDelete: Restrict)
+  title         String
+  price         Int
+  discount      Int                 @default(0)
+  months        Int?
+  commissionPct Int
+  /// Curso: [{ userId, pct }], con el titular primero. Plan: comisiones propias, [{ userId, commissionPct }]
+  shares        Json
+  refundedAt    DateTime?
+  period        SubscriptionPeriod?
+  refunds       Refund[]
+  entries       LedgerEntry[]
+
+  @@index([orderId])
+  @@index([courseId])
+}
+
+enum PaymentStatus {
+  IN_REVIEW
+  APPROVED
+  REJECTED
+}
+
+model Payment {
+  id          String        @id @default(cuid())
+  orderId     String
+  order       Order         @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  /// "manual" para QR o transferencia con comprobante; si no, el nombre de la pasarela
+  provider    String        @default("manual")
+  providerRef String?
+  status      PaymentStatus @default(IN_REVIEW)
+  amount      Int
+  /// Número de operación que escribe quien paga
+  reference   String        @default("")
+  receiptId   String?       @unique
+  receipt     Upload?       @relation(fields: [receiptId], references: [id], onDelete: Restrict)
+  comments    String        @default("")
+  reviewedBy  String?
+  reviewedAt  DateTime?
+  createdAt   DateTime      @default(now())
+
+  @@unique([provider, providerRef])
+  @@index([orderId])
+  @@index([status, createdAt])
+}
+
+/// Cada aviso de la pasarela se procesa una sola vez
+model PaymentEvent {
+  provider  String
+  eventId   String
+  result    String
+  payload   Json
+  createdAt DateTime @default(now())
+
+  @@id([provider, eventId])
+}
+
+enum RefundStatus {
+  REQUESTED
+  DONE
+  REJECTED
+}
+
+model Refund {
+  id          String       @id @default(cuid())
+  itemId      String
+  item        OrderItem    @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  amount      Int
+  reason      String
+  status      RefundStatus @default(REQUESTED)
+  /// Comprobante de la devolución o motivo del rechazo
+  comments    String       @default("")
+  processedBy String?
+  processedAt DateTime?
+  createdAt   DateTime     @default(now())
+
+  @@index([itemId])
+  @@index([status, createdAt])
+}
+
+enum CouponType {
+  PERCENT
+  AMOUNT
+}
+
+model Coupon {
+  id          String             @id @default(cuid())
+  code        String             @unique
+  type        CouponType
+  value       Int
+  startsAt    DateTime?
+  endsAt      DateTime?
+  maxUses     Int?
+  perUser     Int                @default(1)
+  /// Vacío: todos los cursos
+  courseIds   String[]
+  forPlans    Boolean            @default(false)
+  active      Boolean            @default(true)
+  createdAt   DateTime           @default(now())
+  redemptions CouponRedemption[]
+}
+
+/// Reserva un uso al crear el pedido; se libera si el pedido se cancela o vence
+model CouponRedemption {
+  orderId  String @id
+  order    Order  @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  couponId String
+  coupon   Coupon @relation(fields: [couponId], references: [id], onDelete: Restrict)
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([couponId, userId])
+}
+
+enum LedgerType {
+  SALE
+  REFUND
+  SUBSCRIPTION
+  PAYOUT
+  ADJUSTMENT
+}
+
+/// Solo admite altas. El saldo es la suma de los asientos
+/// Libro de ganancias: solo se agregan filas. El saldo es la suma.
+model LedgerEntry {
+  id          String             @id @default(cuid())
+  userId      String
+  user        User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  type        LedgerType
+  amount      Int
+  currency    String
+  availableAt DateTime
+  itemId      String?
+  item        OrderItem?         @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  splitId     String?
+  split       SubscriptionSplit? @relation(fields: [splitId], references: [id], onDelete: Restrict)
+  courseId    String?
+  course      Course?            @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  payoutId    String?            @unique
+  payout      Payout?            @relation(fields: [payoutId], references: [id], onDelete: Restrict)
+  note        String             @default("")
+  createdAt   DateTime           @default(now())
+
+  @@unique([splitId, courseId, userId])
+  @@index([itemId])
+  @@index([userId, createdAt])
+  @@index([createdAt])
+}
+
+/// Un mes de una suscripción, repartido según lo estudiado.
+model SubscriptionSplit {
+  id        String             @id @default(cuid())
+  periodId  String
+  period    SubscriptionPeriod @relation(fields: [periodId], references: [id], onDelete: Restrict)
+  index     Int
+  start     DateTime
+  end       DateTime
+  /// Lo cobrado por el mes, más lo que quedó de los meses sin estudio
+  amount    Int
+  seconds   Int
+  createdAt DateTime           @default(now())
+  entries   LedgerEntry[]
+
+  @@unique([periodId, index])
+}
+
+/// Cuenta bancaria para recibir retiros, cifrada.
+model PayoutAccount {
+  userId    String   @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  details   String
+  updatedAt DateTime @updatedAt
+}
+
+enum PayoutStatus {
+  REQUESTED
+  PAID
+  REJECTED
+  CANCELLED
+}
+
+model Payout {
+  id          String       @id @default(cuid())
+  userId      String
+  user        User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  amount      Int
+  currency    String       @default("BOB")
+  status      PayoutStatus @default(REQUESTED)
+  /// Copia cifrada de la cuenta al momento de pedirlo
+  details     String
+  /// Referencia de la transferencia o motivo del rechazo
+  comments    String       @default("")
+  /// Administración empezó a transferir: ya no se puede cancelar
+  startedAt   DateTime?
+  processedBy String?
+  processedAt DateTime?
+  createdAt   DateTime     @default(now())
+  entry       LedgerEntry?
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
+}
+
+enum ReportTarget {
+  RATING
+  THREAD
+  REPLY
+}
+
+enum ReportStatus {
+  OPEN
+  HIDDEN
+  KEPT
+}
+
+model Report {
+  id         String       @id @default(cuid())
+  targetType ReportTarget
+  targetId   String
+  reporterId String
+  reporter   User         @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  reason     String
+  status     ReportStatus @default(OPEN)
+  resolvedAt DateTime?
+  createdAt  DateTime     @default(now())
+
+  @@unique([targetType, targetId, reporterId])
+  @@index([status, createdAt])
+}
+
+/// Página editable: legales, nosotros, contacto y las que se agreguen.
+model Page {
+  slug      String   @id
+  title     String
+  body      String
+  published Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+}

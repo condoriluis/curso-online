@@ -1,0 +1,15 @@
+# Solo para probar en GitHub Codespaces. Para publicar se usa el compose.yml de la raíz.
+name: curso-prueba
+services:
+  app:
+    image: mcr.microsoft.com/devcontainers/typescript-node:22
+    command: sleep infinity
+    volumes: ["../..:/workspaces:cached"]
+    depends_on: { db: { condition: service_healthy } }
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment: { POSTGRES_USER: curso, POSTGRES_DB: curso, POSTGRES_PASSWORD: curso }
+    volumes: [base:/var/lib/postgresql/data]
+    healthcheck: { test: pg_isready -U curso, interval: 3s, retries: 20 }
+volumes: { base: {} }
