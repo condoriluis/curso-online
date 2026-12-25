@@ -8,7 +8,7 @@ export const networks = { facebook: "Facebook", instagram: "Instagram", tiktok: 
 const network = link.default("");
 
 export const siteSettings = z.object({
-  name: text(40).min(2, "Escribe el nombre.").default("Curso Online"),
+  name: text(40).min(2, "Escribe el nombre.").default("Lucho dev"),
   description: text(160).default("Cursos en español para aprender con proyectos, a tu ritmo y con instructores que responden."),
   color: z.string().toLowerCase().regex(/^#[0-9a-f]{6}$/, "Elige un color.").default(DEFAULT_COLOR),
   logoId: z.string().max(64).nullable().default(null),

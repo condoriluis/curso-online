@@ -13,6 +13,8 @@ export const isActive = (a: Actor | null): a is Actor => a?.status === "ACTIVE";
 export const isAdmin = (a: Actor | null): a is Actor => isActive(a) && a.role === "ADMIN";
 /** El panel exige, además del rol, la verificación en dos pasos. */
 export const canUseAdmin = (a: Actor | null) => isAdmin(a) && a.twoFactorEnabled === true;
+/** Una sesión de administración dura como máximo 12 horas: después hay que volver a verificar los dos pasos. */
+export const sessionExpired = (role: Actor["role"], startedAt: Date, now = new Date()) => role === "ADMIN" && now.getTime() - startedAt.getTime() > 12 * 3600_000;
 export const canTeach = (a: Actor | null) => isActive(a) && a.isInstructor;
 
 export function canViewCourse(a: Actor | null, course: CourseRef) {

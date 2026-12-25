@@ -4,7 +4,7 @@ import { THREADS, weave } from "@/modules/catalog/weave";
 /** Tejido decorativo. El fondo lo pone `.cover`, para que siga el color de la marca. */
 export function Weave({ seed, tone, cols, rows, className = "" }: { seed: string; tone: number; cols?: number; rows?: number; className?: string }) {
   return (
-    <svg aria-hidden viewBox={`0 0 ${cols ?? 32} ${rows ?? 20}`} preserveAspectRatio="xMidYMid slice" shapeRendering="crispEdges" className={`block ${className}`}>
+    <svg aria-hidden viewBox={`0 0 ${cols ?? 32} ${rows ?? 20}`} preserveAspectRatio="xMidYMid slice" shapeRendering="crispEdges" className={`weave block ${className}`}>
       {weave(seed, cols, rows).map((d, i) => d && <path key={i} d={d} fill={THREADS[tone]![i]} />)}
     </svg>
   );

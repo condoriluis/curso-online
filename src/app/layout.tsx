@@ -14,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const s = await site();
   return {
     metadataBase: new URL(env().APP_URL),
-    title: { default: `${s.name}: aprende construyendo`, template: `%s | ${s.name}` },
+    title: { default: `${s.name}: academia online`, template: `%s | ${s.name}` },
     description: s.description,
     icons: { icon: s.logoId ? `/api/marca?v=${s.logoId}` : "/icon.svg" },
     openGraph: { siteName: s.name, locale: "es", type: "website" },

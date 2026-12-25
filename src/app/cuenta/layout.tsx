@@ -5,5 +5,5 @@ import { PanelLayout } from "@/ui/shell";
 export const metadata: Metadata = { robots: { index: false } };
 
 export default function Layout({ children }: { children: ReactNode }) {
-  return <PanelLayout label="Mi cuenta" links={[{ href: "/cuenta", label: "Perfil" }, { href: "/cuenta/seguridad", label: "Seguridad" }, { href: "/cuenta/suscripcion", label: "Suscripción" }, { href: "/pedidos", label: "Pedidos" }]}>{children}</PanelLayout>;
+  return <PanelLayout label="Mi cuenta" groups={[{ links: [{ href: "/cuenta", label: "Perfil", icon: "perfil" }, { href: "/cuenta/seguridad", label: "Seguridad", icon: "seguridad" }, { href: "/cuenta/suscripcion", label: "Suscripción", icon: "suscripciones" }, { href: "/pedidos", label: "Pedidos", icon: "pedidos" }] }]}>{children}</PanelLayout>;
 }

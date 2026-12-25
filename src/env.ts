@@ -8,10 +8,10 @@ const schema = z
     DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
     APP_URL: z.url({ protocol: /^https?$/ }).transform((v) => v.replace(/\/+$/, "")),
     /** Nombre que muestra la app de códigos al activar los dos pasos. */
-    APP_NAME: z.string().min(1).default("Curso Online"),
+    APP_NAME: z.string().min(1).default("Lucho dev"),
     AUTH_SECRET: z.string().min(32, "usa 32 caracteres o más"),
     SMTP_URL: optional,
-    MAIL_FROM: z.string().default("Curso Online <no-responder@example.com>"),
+    MAIL_FROM: z.string().default("Lucho dev <no-responder@example.com>"),
     /** Solo para pruebas: guarda los correos en disco también en modo producción. */
     MAIL_DIR: optional,
     GOOGLE_CLIENT_ID: optional,

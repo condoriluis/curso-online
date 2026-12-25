@@ -32,7 +32,7 @@ export function BrandForm({ site }: { site: Site }) {
       <Field label="Descripción para buscadores" name="description" maxLength={160} defaultValue={site.description} error={errorFor("description")} />
       <Field label="Color" name="color" error={errorFor("color")} hint="Se ajusta solo para que el texto se lea en claro y en oscuro.">{(p) => (
         <div className="flex flex-wrap items-center gap-4"><input {...p} type="color" value={color} onChange={(e) => setColor(e.target.value)} className="h-12 w-20 rounded-md border border-field bg-panel p-1" />
-          {(["light", "dark"] as const).map((k) => <span key={k} aria-hidden className="flex items-center gap-3 rounded-md border border-line px-4 py-3" style={{ background: k === "light" ? "#f4f6f4" : "#101714" }}><span className="rounded-md px-3 py-1.5 text-sm font-semibold" style={{ background: tones[k].action, color: tones[k]["on-action"] }}>Botón</span><span className="text-sm underline" style={{ color: tones[k].action }}>Enlace</span></span>)}</div>
+          {(["light", "dark"] as const).map((k) => <span key={k} aria-hidden className="flex items-center gap-3 rounded-md border border-line px-4 py-3" style={{ background: k === "light" ? "#f4f6f4" : "#0e111a" }}><span className="rounded-md px-3 py-1.5 text-sm font-semibold" style={{ background: tones[k].action, color: tones[k]["on-action"] }}>Botón</span><span className="text-sm underline" style={{ color: tones[k].action }}>Enlace</span></span>)}</div>
       )}</Field>
     </>}</Saved>
   );

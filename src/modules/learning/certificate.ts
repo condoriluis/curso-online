@@ -47,15 +47,17 @@ export async function certificatePdf(c: Data, url: string, brand: { name: string
     }
   }
 
-  const { width: W, height: H } = doc.page, ink = "#14201b", soft = "#53615a", green = palette(brand.color).light.action;
+  const { width: W, height: H } = doc.page, ink = "#10131c", soft = "#545a69", brandInk = palette(brand.color).light.action;
   doc.rect(0, 0, W, H).fill("#ffffff");
-  doc.rect(0, 0, 210, H).fill(green);
+  doc.rect(0, 0, 210, H).fill(brandInk);
   // El mismo tejido que muestra la página del certificado, en el borde de la franja.
   doc.save().translate(194, 0).scale(4);
   weave(c.code, 4, Math.ceil(H / 4)).forEach((d, i) => { if (d) doc.path(d).fill(THREADS[0]![i]!); });
   doc.restore();
-  doc.strokeColor("#ffffff").lineWidth(5);
-  for (const [i, w] of [56, 40, 48].entries()) { const y = 62 + i * 17; doc.moveTo(48, y).lineTo(58, y).stroke().moveTo(66, y).lineTo(66 + w, y).stroke(); }
+  // El logotipo, igual que public/icon.svg.
+  doc.save().translate(40, 52).scale(2.6);
+  doc.path("M4 3h3v11h9v3H4z").fill("#ffffff").path("M9 3h2v2h2v2h2v2h-2v2h-2v2H9v-2h2V9h2V7h-2V5H9z").fill("#ffb81c");
+  doc.restore();
   block(brand.name, "display", 17, 9, 48, 120, 140, 2, "#ffffff");
   const qr = encode(url, { border: 0 }), cell = 114 / qr.size;
   doc.rect(40, H - 212, 130, 130).fill("#ffffff");
@@ -69,11 +71,11 @@ export async function certificatePdf(c: Data, url: string, brand: { name: string
   line("Certificado de finalización", "text", 15, x, 66, soft);
   let y = block(c.studentName, "display", 44, 20, x, 104, w, 2, ink) + 26;
   line("completó el curso", "text", 15, x, y, soft);
-  y = block(c.courseTitle, "display", 28, 14, x, y + 28, w, 3, green);
+  y = block(c.courseTitle, "display", 28, 14, x, y + 28, w, 3, brandInk);
   const rows: [string, string][] = [["Enseñado por", c.instructors], ["Duración", duration(c.durationSec)], ["Fecha", date(c.issuedAt)]];
   let top = Math.max(y + 34, H - 190);
   for (const [k, v] of rows) {
-    doc.moveTo(x, top).lineTo(W - 56, top).lineWidth(0.8).strokeColor("#b9c4bd").stroke();
+    doc.moveTo(x, top).lineTo(W - 56, top).lineWidth(0.8).strokeColor("#c3c8d6").stroke();
     line(k, "text", 12, x, top + 11, soft);
     block(v, "text", 12, 8, x + 110, top + 11, w - 110, 1, ink);
     top += 36;

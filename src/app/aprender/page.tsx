@@ -35,7 +35,7 @@ export default async function Learning() {
           <h2 className="mt-2 text-3xl sm:text-4xl lg:max-w-[68%]">{first.course.title}</h2>
           {first.next && <p className="mt-3 text-lg text-white/90">{first.next.title}</p>}
           <div className="mt-7 flex flex-wrap items-center gap-x-8 gap-y-4">
-            {first.progress.complete ? <ClaimCertificate course={first.courseId} /> : <Link href={`/aprender/${first.course.slug}${first.next ? `/${first.next.id}` : ""}`} className="inline-flex min-h-12 items-center rounded-md bg-white px-5 font-semibold text-[#14201b] hover:bg-white/90">{first.progress.done || first.lastLessonId ? "Continuar" : "Empezar"}</Link>}
+            {first.progress.complete ? <ClaimCertificate course={first.courseId} /> : <Link href={`/aprender/${first.course.slug}${first.next ? `/${first.next.id}` : ""}`} className="inline-flex min-h-12 items-center rounded-md bg-white px-5 font-semibold text-[#10131c] hover:bg-white/90">{first.progress.done || first.lastLessonId ? "Continuar" : "Empezar"}</Link>}
             <div className="min-w-52 flex-1 sm:max-w-xs"><div role="progressbar" aria-label={`Avance en ${first.course.title}`} aria-valuenow={first.progress.pct} aria-valuemin={0} aria-valuemax={100} className="h-1.5 rounded-sm bg-white/25"><div className="h-full rounded-sm bg-[#efb457]" style={{ width: `${first.progress.pct}%` }} /></div><p className="num mt-1.5 text-sm">{first.progress.done} de {first.progress.total} clases, {first.progress.pct} %</p></div>
           </div>
         </section>

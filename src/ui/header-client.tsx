@@ -1,8 +1,8 @@
 "use client";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { Menu, Moon, Sun, X } from "lucide-react";
+import { BookOpen, ChartColumn, ChevronDown, CircleUser, Flag, Landmark, LayoutDashboard, Menu, MessageCircleQuestion, Moon, PanelsTopLeft, QrCode, ReceiptText, RefreshCw, ScrollText, Shapes, ShieldCheck, Sun, TicketPercent, UserPlus, Users, X } from "lucide-react";
 import { authClient } from "@/modules/auth/client";
 import { setTheme } from "./theme";
 
@@ -76,20 +76,52 @@ export function MobileMenu({ links, signedIn }: { links: { href: string; label: 
   );
 }
 
-export function SideNav({ links, label }: { links: { href: string; label: string }[]; label: string }) {
+/** Secciones de un mismo objeto, por ejemplo un curso en edición. */
+export function SectionTabs({ links, label }: { links: { href: string; label: string }[]; label: string }) {
   const path = usePathname();
   return (
-    <nav aria-label={label} className="-mx-1 overflow-x-auto border-b border-line lg:mx-0 lg:border-b-0 lg:border-r">
-      <ul className="flex gap-1 pb-2 lg:sticky lg:top-6 lg:flex-col lg:pr-6">
-        {links.map((l, i) => {
-          const current = i === 0 ? path === l.href : path.startsWith(l.href);
-          return (
-            <li key={l.href}>
-              <Link href={l.href} aria-current={current ? "page" : undefined} className="block whitespace-nowrap rounded-md px-3 py-2.5 font-medium text-soft hover:text-ink aria-[current=page]:bg-tint aria-[current=page]:text-action">{l.label}</Link>
-            </li>
-          );
-        })}
-      </ul>
+    <nav aria-label={label} className="-mb-px overflow-x-auto">
+      <ul className="flex gap-7">{links.map((l, i) => (
+        <li key={l.href}><Link href={l.href} aria-current={(i ? path.startsWith(l.href) : path === l.href) ? "page" : undefined} className="flex min-h-12 items-center whitespace-nowrap border-b-3 border-transparent font-semibold text-soft hover:text-ink aria-[current=page]:border-action aria-[current=page]:text-action">{l.label}</Link></li>
+      ))}</ul>
+    </nav>
+  );
+}
+
+const icons = { resumen: LayoutDashboard, pedidos: ReceiptText, suscripciones: RefreshCw, cupones: TicketPercent, retiros: Landmark, reportes: ChartColumn, cursos: BookOpen, categorias: Shapes, usuarios: Users, solicitudes: UserPlus, moderacion: Flag, contenido: PanelsTopLeft, cobros: QrCode, auditoria: ScrollText, preguntas: MessageCircleQuestion, perfil: CircleUser, seguridad: ShieldCheck };
+export type NavGroup = { title?: string; links: { href: string; label: string; icon: keyof typeof icons; count?: number }[] };
+
+/** El icono late mientras llega la página: confirma el clic sin mover nada. */
+function NavIcon({ name }: { name: keyof typeof icons }) {
+  const Icon = icons[name], { pending } = useLinkStatus();
+  return <Icon aria-hidden className={`size-5 shrink-0 ${pending ? "motion-safe:animate-pulse text-action" : ""}`} />;
+}
+
+export function SideNav({ groups, label }: { groups: NavGroup[]; label: string }) {
+  const path = usePathname();
+  const [open, setOpen] = useState(false);
+  const all = groups.flatMap((g) => g.links), home = all[0]!;
+  const current = all.find((l) => l !== home && (path === l.href || path.startsWith(`${l.href}/`))) ?? home;
+  return (
+    <nav aria-label={label} className="border-b border-line lg:border-b-0 lg:border-r lg:bg-band">
+      <button aria-expanded={open} aria-controls="menu-panel" onClick={() => setOpen(!open)} className="flex min-h-14 w-full items-center gap-3 px-[clamp(1.125rem,4vw,2.5rem)] font-semibold lg:hidden">
+        <NavIcon name={current.icon} />{current.label}<ChevronDown aria-hidden className={`ml-auto size-5 ${open ? "rotate-180" : ""}`} /><span className="sr-only">Cambiar de sección</span>
+      </button>
+      <div id="menu-panel" className={`${open ? "" : "max-lg:hidden"} space-y-5 px-3 pb-5 lg:sticky lg:top-0 lg:max-h-dvh lg:overflow-y-auto lg:py-8 lg:pl-5`}>
+        {groups.map((g, i) => (
+          <div key={i}>
+            {g.title && <p className="mb-1 px-3 text-sm text-soft">{g.title}</p>}
+            <ul className="space-y-0.5">{g.links.map((l) => (
+              <li key={l.href}>
+                <Link href={l.href} aria-current={l === current ? "page" : undefined} onClick={() => setOpen(false)} className="flex min-h-11 items-center gap-3 rounded-md px-3 font-medium hover:bg-tint aria-[current=page]:bg-action aria-[current=page]:text-on-action">
+                  <NavIcon name={l.icon} />{l.label}
+                  {l.count ? <span className="num ml-auto grid h-6 min-w-6 place-items-center rounded-full bg-progress px-1.5 text-xs font-bold text-page"><span className="sr-only">, por atender: </span>{l.count}</span> : null}
+                </Link>
+              </li>
+            ))}</ul>
+          </div>
+        ))}
+      </div>
     </nav>
   );
 }

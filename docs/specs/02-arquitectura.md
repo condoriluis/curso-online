@@ -68,6 +68,7 @@ El acceso a una lección se decide en una sola función: muestra gratuita, compr
 - La cuenta bancaria de cada instructor se cifra con AES-256-GCM y una clave derivada de `AUTH_SECRET`. Si ese secreto cambia, hay que volver a escribir las cuentas.
 - Los CSV neutralizan las celdas que una hoja de cálculo tomaría por fórmulas.
 - Secretos solo en variables de entorno. **El repositorio es público**: ni claves, ni datos reales, ni volcados.
+- Una sesión de administración vence a las 12 horas; para seguir hay que repetir contraseña y código.
 - Cada persona descarga sus datos y elimina su cuenta, con una sesión de menos de 30 minutos. Las ventas se conservan, sin su nombre ni su correo.
 - Administrar exige entrar con contraseña y dos pasos: Google no sirve para esas cuentas.
 

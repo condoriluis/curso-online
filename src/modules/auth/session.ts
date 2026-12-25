@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/modules/db";
 import { auth } from "./auth";
-import { canTeach, canUseAdmin, isActive, isAdmin, type Actor } from "./policy";
+import { canTeach, canUseAdmin, isActive, isAdmin, sessionExpired, type Actor } from "./policy";
 
 export type CurrentUser = Actor & { name: string; email: string; sessionId: string };
 
@@ -19,7 +19,7 @@ export const currentUser = cache(async (): Promise<CurrentUser | null> => {
       instructor: { select: { status: true } },
     },
   });
-  if (!user) return null;
+  if (!user || sessionExpired(user.role, new Date(session.session.createdAt))) return null;
   const { instructor, ...rest } = user;
   const actor = { ...rest, isInstructor: instructor?.status === "ACTIVE", sessionId: session.session.id };
   return isActive(actor) ? actor : null;
