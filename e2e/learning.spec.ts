@@ -120,6 +120,15 @@ test("video con acceso manual: posición, subtítulos, notas, preguntas y retiro
   expect([vtt.headers()["content-type"], await vtt.text()]).toEqual(["text/vtt; charset=utf-8", expect.stringContaining("00:00:00.500 --> 00:00:03.000\nPrimera línea")]);
   expect((await browser.newContext(session("10.97.1.3")).then((c) => c.request.get(src))).status()).toBe(404);
 
+  // El video lleva el correo de quien mira y no se entrega a una pestaña ni a un enlace de descarga.
+  await expect(page.getByTestId("marca")).toHaveText("bruno@example.com");
+  for (const [use, status] of [["document", 404], ["empty", 404], ["video", 200]] as const) expect((await page.request.get(src, { headers: { "sec-fetch-dest": use } })).status(), use).toBe(status);
+  await page.getByRole("button", { name: "Pantalla completa" }).click();
+  await expect(page.getByRole("button", { name: "Salir de pantalla completa" })).toBeVisible();
+  await expect(page.getByTestId("marca")).toBeInViewport();
+  await page.getByRole("button", { name: "Salir de pantalla completa" }).click();
+  await expect(page.getByRole("button", { name: "Pantalla completa", exact: true })).toBeVisible();
+
   // Al volver se retoma la posición, y guardar algo no mueve el video.
   const at = () => video.evaluate((v: HTMLVideoElement) => v.currentTime);
   const ready = () => expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.readyState)).toBeGreaterThan(1);

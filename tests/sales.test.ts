@@ -22,6 +22,8 @@ async function person(name: string, extra: Partial<Actor> = {}): Promise<Actor> 
   return { id: u.id, role: "USER", status: "ACTIVE", twoFactorEnabled: true, isInstructor: false, ...extra };
 }
 const file = () => ({ id: crypto.randomUUID(), mime: "image/webp", size: 10, hash: crypto.randomUUID() });
+let operation = 1000;
+const op = () => String(operation++);
 const total = async (who: Actor, want: { planId?: string; code?: string } = {}) => (await s.quote(db, who, { planId: want.planId ?? null, code: want.code ?? "" })).total;
 async function buy(who: Actor, want: { planId?: string; code?: string; courses?: string[] }, now?: Date) {
   for (const c of want.courses ?? []) await s.addToCart(db, who, c);
@@ -30,7 +32,7 @@ async function buy(who: Actor, want: { planId?: string; code?: string; courses?:
   return db.order.findUniqueOrThrow({ where: { number }, include: { items: { orderBy: { price: "desc" } } } });
 }
 async function pay(who: Actor, number: string, now?: Date) {
-  await s.submitReceipt(db, who, number, "", file());
+  await s.submitReceipt(db, who, number, op(), file());
   const p = await db.payment.findFirstOrThrow({ where: { order: { number }, status: "IN_REVIEW" } });
   return s.reviewPayment(db, admin, p.id, true, "", now);
 }
@@ -87,7 +89,7 @@ describe("comprar", () => {
   it("nadie obtiene acceso antes de que se confirme el pago, y una sola vez", async () => {
     const o = await buy(buyer, { courses: [a, b] });
     expect(await standing(buyer, a)).toBeNull();
-    await s.submitReceipt(db, buyer, o.number, "123", file());
+    await s.submitReceipt(db, buyer, o.number, "1234", file());
     expect(await standing(buyer, a)).toBeNull();
     const p = await db.payment.findFirstOrThrow();
     const r = await Promise.allSettled([1, 2, 3].map(() => s.reviewPayment(db, admin, p.id, true, "")));
@@ -133,19 +135,19 @@ describe("comprar", () => {
     const o = await buy(buyer, { courses: [a] }, past);
     await s.expireOrders(db);
     expect((await db.order.findUniqueOrThrow({ where: { id: o.id } })).status).toBe("EXPIRED");
-    await s.submitReceipt(db, buyer, o.number, "", file());
-    await expect(s.submitReceipt(db, buyer, o.number, "", file())).rejects.toThrow(/Ya recibimos/);
+    await s.submitReceipt(db, buyer, o.number, op(), file());
+    await expect(s.submitReceipt(db, buyer, o.number, op(), file())).rejects.toThrow(/Ya recibimos/);
     await s.reviewPayment(db, admin, (await db.payment.findFirstOrThrow()).id, true, "");
     expect(await standing(buyer, a)).toBe("ACTIVE");
     const second = await buy(buyer, { courses: [b] }, addDays(new Date(), -1));
-    await s.submitReceipt(db, buyer, second.number, "", file());
+    await s.submitReceipt(db, buyer, second.number, op(), file());
     await s.expireOrders(db, addDays(new Date(), 9));
     expect((await db.order.findUniqueOrThrow({ where: { id: second.id } })).status).toBe("PENDING");
     await expect(s.cancelOrder(db, buyer, second.number)).rejects.toThrow(/revisando/);
   });
   it("un comprobante rechazado exige motivo y permite enviar otro", async () => {
     const o = await buy(buyer, { courses: [a] });
-    await s.submitReceipt(db, buyer, o.number, "", file());
+    await s.submitReceipt(db, buyer, o.number, op(), file());
     const p = await db.payment.findFirstOrThrow();
     await expect(s.reviewPayment(db, admin, p.id, false, "")).rejects.toThrow(/corregir/);
     expect(await s.reviewPayment(db, admin, p.id, false, "Monto ilegible")).toMatchObject([{ to: "compra@example.com" }]);
@@ -155,10 +157,10 @@ describe("comprar", () => {
   });
   it("nadie actúa sobre pedidos ajenos ni aprueba sin ser administrador con dos pasos", async () => {
     const o = await buy(buyer, { courses: [a] });
-    await s.submitReceipt(db, buyer, o.number, "", file());
+    await s.submitReceipt(db, buyer, o.number, op(), file());
     const p = await db.payment.findFirstOrThrow(), weak = { ...admin, twoFactorEnabled: false };
     const tries = [
-      s.cancelOrder(db, other, o.number), s.submitReceipt(db, other, o.number, "", file()), s.requestRefund(db, other, o.items[0]!.id, "quiero"),
+      s.cancelOrder(db, other, o.number), s.submitReceipt(db, other, o.number, op(), file()), s.requestRefund(db, other, o.items[0]!.id, "quiero"),
       ...[other, buyer, owner, weak].flatMap((u) => [s.reviewPayment(db, u, p.id, true, ""), s.refundItem(db, u, o.items[0]!.id, "m", "r"), s.decideRefund(db, u, "x", true, "r"), s.savePlan(db, u, plan, { name: "x", description: "", months: 1, price: 1, active: true }), s.setCouponActive(db, u, "x", true), s.setPaymentQr(db, u, file()), s.updateSettings(db, u, {} as never)]),
     ];
     for (const r of await Promise.allSettled(tries)) expect(r).toMatchObject({ status: "rejected", reason: expect.any(RuleError) });
@@ -201,11 +203,11 @@ describe("cupones", () => {
     const first = await buy(buyer, { courses: [a], code: "uno" }, addDays(new Date(), -5));
     await s.expireOrders(db);
     const second = await buy(buyer, { courses: [b], code: "uno" });
-    await expect(s.submitReceipt(db, buyer, first.number, "", file())).rejects.toThrow(/cupón ya se usó/);
+    await expect(s.submitReceipt(db, buyer, first.number, op(), file())).rejects.toThrow(/cupón ya se usó/);
     await s.cancelOrder(db, buyer, second.number);
-    await expect(s.submitReceipt(db, buyer, first.number, "", file(), addDays(new Date(), 30))).rejects.toThrow(/hace demasiado/);
+    await expect(s.submitReceipt(db, buyer, first.number, op(), file(), addDays(new Date(), 30))).rejects.toThrow(/hace demasiado/);
     // Con el cupón libre se acepta, y desde ese momento vuelve a contar como usado.
-    await s.submitReceipt(db, buyer, first.number, "", file());
+    await s.submitReceipt(db, buyer, first.number, op(), file());
     await s.addToCart(db, buyer, b);
     await expect(total(buyer, { code: "uno" })).rejects.toThrow(/Ya usaste/);
   });
@@ -314,5 +316,37 @@ describe("suscripción", () => {
     await s.setSubscriptionCancelled(db, buyer, true);
     await enrollFree(db, buyer, a);
     expect(await standing(buyer, a)).toBe("ACTIVE");
+  });
+});
+
+describe("abusos", () => {
+  it("el comprobante exige número de operación y lo guarda sin separadores", async () => {
+    const o = await buy(buyer, { courses: [a] });
+    for (const bad of ["", " - ", "12-3"]) await expect(s.submitReceipt(db, buyer, o.number, bad, file())).rejects.toThrow(/número de operación/);
+    await s.submitReceipt(db, buyer, o.number, " op-123 456 ", file());
+    expect((await db.payment.findFirstOrThrow()).reference).toBe("OP123456");
+  });
+  const finish = async (course: string) => { for (const l of await db.lesson.findMany({ where: { module: { courseId: course } } })) await setLessonDone(db, buyer, l.id, true); };
+  it("desmarcar las clases no permite pedir el reembolso con el certificado emitido", async () => {
+    const o = await buy(buyer, { courses: [a] });
+    await pay(buyer, o.number);
+    await finish(a);
+    for (const l of await db.lesson.findMany({ where: { module: { courseId: a } } })) await setLessonDone(db, buyer, l.id, false);
+    expect(await s.watchedPct(db, buyer.id, a)).toBe(0);
+    await expect(s.requestRefund(db, buyer, o.items[0]!.id, "No me gustó")).rejects.toThrow(/certificado/);
+    // Administración puede devolverlo igual: el certificado deja de valer.
+    await s.refundItem(db, admin, o.items[0]!.id, "Acuerdo", "Ref 1");
+    expect((await db.certificate.findFirstOrThrow()).revokedAt).not.toBeNull();
+  });
+  it("devolver la suscripción anula lo certificado con ella y respeta lo comprado", async () => {
+    await pay(buyer, (await buy(buyer, { courses: [b] })).number);
+    const o = await buy(buyer, { planId: plan });
+    await pay(buyer, o.number);
+    await enrollFree(db, buyer, a);
+    await finish(a); await finish(b);
+    await s.refundItem(db, admin, o.items[0]!.id, "Pedido", "Ref 2");
+    const rows = await db.certificate.findMany();
+    expect(rows.find((c) => c.courseId === a)!.revokedAt).not.toBeNull();
+    expect(rows.find((c) => c.courseId === b)!.revokedAt).toBeNull();
   });
 });

@@ -106,6 +106,9 @@ export async function remove(ids: string[]) {
   await Promise.all(ids.flatMap((id) => [rm(place(id), { force: true }), rm(`${place(id)}.part`, { force: true })])).catch((e) => console.error("No se pudo borrar un archivo", e));
 }
 
+/** El navegador declara para qué pide el archivo. Es un freno a la descarga directa, no un cifrado: hay programas que no envían la cabecera. */
+export const isPlayer = (destination: string | null) => destination === null || destination === "video";
+
 /** null si el rango no se puede cumplir; undefined si se pide el archivo completo. */
 export function parseRange(header: string | null, size: number): { start: number; end: number } | null | undefined {
   const match = header?.match(/^bytes=(\d*)-(\d*)$/);

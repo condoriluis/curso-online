@@ -18,6 +18,6 @@ const messages: Record<string, string> = {
 };
 
 export function authMessage(error: { code?: string; status: number } | null) {
-  if (error?.status === 429) return "Demasiados intentos. Espera un minuto y vuelve a probar.";
+  if (error?.status === 429) return "Demasiados intentos. Espera unos minutos y vuelve a probar.";
   return messages[error?.code ?? ""] ?? "No se pudo completar. Revisa los datos y vuelve a intentarlo.";
 }

@@ -150,3 +150,25 @@ test("administrador: dos pasos obligatorio, solicitudes, usuarios, categorías y
   await page.getByRole("button", { name: "Verificar" }).click();
   await expect(page).toHaveURL(/\/cuenta$/);
 });
+
+test("abrir la cuenta en un dispositivo de más cierra el más antiguo", async ({ browser }) => {
+  const max = 8; // MAX_DEVICES en playwright.config.ts
+  const pages = [];
+  for (let i = 0; i <= max; i++) {
+    const page = await browser.newPage({ baseURL: "http://localhost:3100", locale: "es", extraHTTPHeaders: { "x-forwarded-for": `10.96.1.${i}` } });
+    await signIn(page, "dispositivos@example.com");
+    await expect(page).toHaveURL(/\/cuenta$/);
+    pages.push(page);
+  }
+  expect((await pages[0]!.request.get("/api/mis-datos")).status()).toBe(401);
+  expect((await pages[1]!.request.get("/api/mis-datos")).status()).toBe(200);
+  expect((await pages[max]!.request.get("/api/mis-datos")).status()).toBe(200);
+  await Promise.all(pages.map((p) => p.close()));
+});
+
+test("adivinar una contraseña cambiando de IP también se bloquea", async ({ request }) => {
+  const attempt = (i: number, password: string) => request.post("/api/auth/sign-in/email", { headers: { origin: "http://localhost:3100", "x-forwarded-for": `10.95.2.${i}` }, data: { email: "sin-cuenta@example.com", password } });
+  const codes = [];
+  for (let i = 0; i < 21; i++) codes.push((await attempt(i, "equivocada-123")).status());
+  expect(codes).toEqual([...Array(20).fill(401), 429]);
+});

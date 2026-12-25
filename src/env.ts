@@ -19,6 +19,8 @@ const schema = z
     /** Carpeta privada para portadas, videos y materiales. */
     STORAGE_DIR: z.string().min(1).default("storage"),
     MAX_VIDEO_MB: z.coerce.number().int().positive().default(2048),
+    /** Sesiones abiertas a la vez por cuenta. Al pasarse, se cierra la más antigua. */
+    MAX_DEVICES: z.coerce.number().int().positive().default(3),
     /** Espacio total que puede ocupar cada instructor. */
     INSTRUCTOR_QUOTA_GB: z.coerce.number().positive().default(50),
     /** Clave compartida con el adaptador de la pasarela. Sin ella, la ruta de avisos no existe. */

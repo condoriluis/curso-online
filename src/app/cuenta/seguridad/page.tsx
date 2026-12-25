@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { canUseAdmin, isAdmin } from "@/modules/auth/policy";
 import { requireUser } from "@/modules/auth/session";
+import { env } from "@/env";
 import { db } from "@/modules/db";
-import { dateTime } from "@/modules/format";
+import { dateTime, plural } from "@/modules/format";
 import { PasswordForm, RevokeOthers, TwoFactor } from "@/ui/security-forms";
 import { ButtonLink, Notice, PageTitle, Tag } from "@/ui/kit";
 
@@ -36,6 +37,7 @@ export default async function Security({ searchParams }: { searchParams: Promise
         </>
       ) : <p>Ingresas con Google. Para usar también una contraseña, <Link className="link" href="/recuperar">pide un enlace para crearla</Link>.</p>}
       <section><h2 className="mb-5 text-2xl">Sesiones abiertas</h2>
+        <p className="mb-5 max-w-prose text-soft">Puedes usar tu cuenta en {plural(env().MAX_DEVICES, "dispositivo", "dispositivos")} a la vez. Si ingresas en otro, se cierra la sesión más antigua.</p>
         <ul className="mb-5 border-t border-line">{sessions.map((s) => (
           <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-3.5"><span className="font-medium">{device(s.userAgent)} {s.id === user.sessionId && <Tag strong>Esta sesión</Tag>}</span><span className="num text-sm text-soft">Desde {dateTime(s.createdAt)}</span></li>
         ))}</ul>

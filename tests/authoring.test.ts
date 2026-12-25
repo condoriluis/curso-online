@@ -110,6 +110,16 @@ describe("publicación", () => {
     await s.updatePrice(db, owner, id, { price: 4900, inSubscription: true });
     expect((await get(id)).reviews.some((r) => r.status === "PENDING")).toBe(false);
   });
+  it("no se aprueba un precio distinto del que se estaba revisando", async () => {
+    const { id } = await published();
+    await s.updatePrice(db, owner, id, { price: 10000, inSubscription: true });
+    const seen = await pending(id);
+    await s.updatePrice(db, owner, id, { price: 10000, inSubscription: false });
+    expect(await pending(id)).toBe(seen);
+    await s.updatePrice(db, owner, id, { price: 90000, inSubscription: true });
+    await expect(s.decide(db, admin, { reviewId: seen, approve: true, comments: "" })).rejects.toThrow(/ya se resolvió/);
+    expect((await get(id)).price).toBe(0);
+  });
   it("un curso publicado no puede quedar incompleto y sus clases nuevas nacen ocultas", async () => {
     const { id, moduleId, lessonId } = await published();
     await expect(s.deleteLesson(db, owner, id, lessonId)).rejects.toThrow(/debe seguir completo/);

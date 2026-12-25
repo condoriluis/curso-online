@@ -6,10 +6,12 @@ import { canUseAdmin } from "@/modules/auth/policy";
 import { currentUser } from "@/modules/auth/session";
 import { RuleError } from "@/modules/authoring/service";
 import { db } from "@/modules/db";
-import { setPaymentQr, submitReceipt } from "@/modules/sales/service";
+import { cleanReference, NEEDS_REFERENCE, setPaymentQr, submitReceipt } from "@/modules/sales/service";
 import { append, FileError, finish, readHead, remove, sniff } from "@/modules/storage/files";
 
 const LIMIT = 8 * 1024 ** 2;
+/** Procesar una imagen cuesta memoria: una a la vez por persona. */
+const busy = new Set<string>();
 
 /** Recibe el comprobante de un pedido (?pedido=) o, sin pedido, el QR de cobro que sube administración. */
 export async function POST(request: Request) {
@@ -18,11 +20,18 @@ export async function POST(request: Request) {
   const user = await currentUser();
   if (!user) return reply("Tu sesión terminó. Ingresa en otra pestaña y vuelve a intentarlo.", 401);
   const query = new URL(request.url).searchParams;
-  const number = query.get("pedido"), reference = (query.get("operacion") ?? "").trim().slice(0, 60);
+  const number = query.get("pedido"), reference = (query.get("operacion") ?? "").slice(0, 200);
   if (!number && !canUseAdmin(user)) return reply("No tienes permiso para esto.", 403);
   // Antes de guardar nada: solo sube archivos quien tiene un pedido que pagar.
-  if (number && !(await db.order.count({ where: { number, userId: user.id, status: { in: ["PENDING", "EXPIRED"] } } }))) return reply("Este pedido no espera un pago.", 404);
+  if (number) {
+    const order = await db.order.findFirst({ where: { number, userId: user.id, status: { in: ["PENDING", "EXPIRED"] } }, select: { payments: { select: { status: true } } } });
+    if (!order) return reply("Este pedido no espera un pago.", 404);
+    if (order.payments.length >= 5 || order.payments.some((p) => p.status === "IN_REVIEW")) return reply("Ya recibimos comprobantes de este pedido.", 422);
+    if (cleanReference(reference).length < 4) return reply(NEEDS_REFERENCE, 422);
+  }
   if (!request.body) return reply("Elige un archivo.", 400);
+  if (busy.has(user.id)) return reply("Todavía estamos guardando tu archivo anterior.", 429);
+  busy.add(user.id);
   const id = crypto.randomUUID();
   let keep = false;
   try {
@@ -52,6 +61,7 @@ export async function POST(request: Request) {
     console.error("Falló la subida de un comprobante", e);
     return reply("No pudimos guardar el archivo. Vuelve a intentarlo.", 500);
   } finally {
+    busy.delete(user.id);
     if (!keep) await remove([id]);
   }
 }

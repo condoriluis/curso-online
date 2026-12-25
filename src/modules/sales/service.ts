@@ -197,15 +197,19 @@ async function reopen(tx: Tx, order: { id: string; userId: string; expiresAt: Da
 }
 
 /** `file` ya está guardado; si esto falla, quien llama debe borrarlo. */
+export const NEEDS_REFERENCE = "Escribe el número de operación que aparece en tu comprobante.";
+/** Solo letras y números: "123 456" y "123-456" son la misma operación. */
+export const cleanReference = (raw: string) => raw.normalize("NFKC").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 60);
 export async function submitReceipt(db: PrismaClient, actor: Actor, number: string, reference: string, file: { id: string; mime: string; size: number; hash: string }, now = new Date()) {
   await db.$transaction(async (tx) => {
     const order = await mine(tx, actor, number);
     if (order.status !== "PENDING" && order.status !== "EXPIRED") throw new RuleError("Este pedido ya no espera un pago.");
+    if (cleanReference(reference).length < 4) throw new RuleError(NEEDS_REFERENCE);
     if (order.payments.some((p) => p.status === "IN_REVIEW")) throw new RuleError("Ya recibimos un comprobante y lo estamos revisando.");
     if (order.payments.length >= 5) throw new RuleError("Enviaste varios comprobantes para este pedido. Escribe a la administración.");
     if (order.status === "EXPIRED") await reopen(tx, order, now);
     await tx.upload.create({ data: { ...file, ownerId: actor.id, kind: "RECEIPT" } });
-    await tx.payment.create({ data: { orderId: order.id, amount: order.total, reference, receiptId: file.id } });
+    await tx.payment.create({ data: { orderId: order.id, amount: order.total, reference: cleanReference(reference), receiptId: file.id } });
     await tellAdmins(tx, { title: `Comprobante por revisar: ${number}`, body: money(order.total, order.currency), href: `/admin/pedidos/${number}` });
   });
 }
@@ -272,11 +276,18 @@ export async function watchedPct(db: Db, userId: string, courseId: string) {
   return Math.min(100, Math.floor(100 * Math.max(lessons.filter((l) => l.progress.length).length / lessons.length, total ? (watched._sum.seconds ?? 0) / total : 0)));
 }
 
+/** Sin las compras devueltas, el certificado de un curso al que ya no se accede deja de valer. Administración puede restaurarlo. */
+async function dropCertificates(tx: Tx, userId: string, where: Prisma.CertificateWhereInput, now: Date) {
+  const found = await tx.certificate.findMany({ where: { ...where, userId, revokedAt: null }, select: { id: true, course: { select: { id: true, inSubscription: true } } } });
+  for (const c of found) if ((await enrollmentOf(tx, userId, c.course)).standing !== "ACTIVE") await tx.certificate.update({ where: { id: c.id }, data: { revokedAt: now } });
+}
+
 /** Motivo por el que quien compró no puede pedir el reembolso, o null si puede. */
 export async function refundBlock(db: Db, item: Pick<Item, "price" | "discount" | "courseId" | "refundedAt"> & { order: { status: string; paidAt: Date | null; userId: string } }, s: SalesSettings, now = new Date()) {
   if (item.order.status !== "PAID" || item.refundedAt || !item.order.paidAt) return "Este pedido no admite reembolso.";
   if (item.price === item.discount) return "No hay un monto que devolver.";
   if (now > addDays(item.order.paidAt, s.refundDays)) return `El plazo para pedirlo era de ${s.refundDays} días desde el pago.`;
+  if (item.courseId && (await db.certificate.count({ where: { userId: item.order.userId, courseId: item.courseId } }))) return "Ya terminaste el curso y recibiste su certificado.";
   if (item.courseId && (await watchedPct(db, item.order.userId, item.courseId)) >= s.refundMaxPct) return `Ya avanzaste ${s.refundMaxPct} % o más del curso.`;
   return null;
 }
@@ -318,6 +329,8 @@ async function doRefund(tx: Tx, item: Item, now: Date) {
     // Sin compra, el acceso pasa a depender de la suscripción; el avance se conserva.
     if (!other) await tx.enrollment.updateMany({ where: { userId, courseId: item.courseId, source: "PURCHASE" }, data: { source: "SUBSCRIPTION" } });
   }
+  if (item.courseId) await dropCertificates(tx, userId, { courseId: item.courseId }, now);
+  if (item.period) await dropCertificates(tx, userId, { issuedAt: { gte: item.period.start } }, now);
   // Una suscripción pudo dejar varios asientos por persona: se revierte la suma.
   const entries = await tx.ledgerEntry.findMany({ where: { itemId: item.id, type: { in: ["SALE", "SUBSCRIPTION"] } }, orderBy: { availableAt: "asc" } });
   const sales = [...Map.groupBy(entries, (e) => e.userId)].map(([userId, own]) => ({ ...own[0]!, userId, amount: own.reduce((s, e) => s + e.amount, 0) }));

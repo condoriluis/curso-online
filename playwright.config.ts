@@ -20,7 +20,8 @@ export default defineConfig({
   webServer: {
     command: "npx tsx e2e/prepare.ts && npx next start -p 3100",
     url: "http://localhost:3100/robots.txt",
-    env: { DATABASE_URL: url, APP_URL: "http://localhost:3100", AUTH_SECRET: "solo-para-pruebas-locales-0123456789", MAIL_DIR: "test-results/mail", STORAGE_DIR: "test-results/storage", PAYMENT_WEBHOOK_SECRET: "firma-solo-para-pruebas-0123456789" },
+    // Las pruebas en paralelo comparten cuentas de ejemplo: necesitan más sesiones que una persona real.
+    env: { MAX_DEVICES: "8", DATABASE_URL: url, APP_URL: "http://localhost:3100", AUTH_SECRET: "solo-para-pruebas-locales-0123456789", MAIL_DIR: "test-results/mail", STORAGE_DIR: "test-results/storage", PAYMENT_WEBHOOK_SECRET: "firma-solo-para-pruebas-0123456789" },
     reuseExistingServer: false,
   },
 });

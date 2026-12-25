@@ -62,7 +62,7 @@ export function ReceiptForm({ order }: { order: string }) {
   return (
     <form className="max-w-xl space-y-5" onSubmit={f.submit}>
       <Field label="Foto, captura o PDF del comprobante" name="file" error={f.error}>{(p) => <input {...p} type="file" required accept="image/jpeg,image/png,image/webp,application/pdf" className={fileClass} />}</Field>
-      <Field label="Número de operación (opcional)" name="reference" maxLength={60} hint="Aparece en el comprobante de tu banco. Ayuda a confirmarlo más rápido." />
+      <Field label="Número de operación" name="reference" required minLength={4} maxLength={60} hint="Aparece en el comprobante de tu banco." />
       <button className={buttonClass()} disabled={f.busy}>{f.busy ? "Enviando…" : "Enviar comprobante"}</button>
     </form>
   );

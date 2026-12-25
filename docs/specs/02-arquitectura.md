@@ -59,10 +59,13 @@ El acceso a una lección se decide en una sola función: muestra gratuita, compr
 ## Seguridad
 - Permiso comprobado en el servidor en cada lectura y escritura, incluida la propiedad del curso.
 - Cookies HttpOnly, Secure y SameSite; 2FA obligatorio para administradores.
+- Además, por correo y cada 15 minutos: 20 contraseñas equivocadas y 3 mensajes de cada tipo.
 - Límite de intentos en acceso, registro, recuperación, cupones y subidas.
 - Texto enriquecido saneado; CSP y demás cabeceras de seguridad.
 - Subidas con tipo y tamaño verificados, y nombre generado por el servidor.
-- Videos y recursos por `/api/archivos/[id]`, que comprueba el acceso en cada petición. Quien tiene acceso puede guardar una copia; esto no lo impide.
+- Videos y recursos por `/api/archivos/[id]`, que comprueba el acceso en cada petición. Un video solo se entrega al reproductor de este sitio, sin botón de descarga y con el correo del estudiante encima.
+- Cada cuenta admite `MAX_DEVICES` sesiones abiertas a la vez (3 si no se indica). Al pasarse se cierra la más antigua, y con ella sus videos.
+- **Límite conocido:** los videos no están cifrados (DRM). Alguien con acceso y conocimientos técnicos todavía puede copiarlos o grabar la pantalla. En iPhone, y con el control propio de Safari o Firefox, la pantalla completa no muestra la marca. Cerrar esto exige un servicio de video con DRM (ver ADR 0006).
 - Las subidas van en partes de 8 MB y se retoman tras un corte. El tipo se reconoce por el contenido, no por el nombre. Las portadas se vuelven a codificar, lo que elimina la ubicación de la foto.
 - La carpeta de archivos es local: con más de un servidor hace falta un volumen compartido. Debe incluirse en las copias de seguridad.
 - La cuenta bancaria de cada instructor se cifra con AES-256-GCM y una clave derivada de `AUTH_SECRET`. Si ese secreto cambia, hay que volver a escribir las cuentas.

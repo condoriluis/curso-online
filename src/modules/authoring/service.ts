@@ -95,14 +95,17 @@ export async function createCourse(db: PrismaClient, actor: Actor, input: In<typ
 }
 
 /** Abre, conserva o cancela la revisión de título y precio de un curso ya aprobado. */
-async function syncPending(tx: Tx, actor: Actor, courseId: string) {
+async function syncPending(tx: Tx, actor: Actor, courseId: string, before: { pendingTitle: string | null; pendingPrice: number | null }) {
   const c = await tx.course.findUniqueOrThrow({ where: { id: courseId } });
   const open = await tx.courseReview.findFirst({ where: { courseId, status: "PENDING" } });
   if (c.pendingTitle === null && c.pendingPrice === null) {
     if (open) await tx.courseReview.update({ where: { id: open.id }, data: { status: "WITHDRAWN" } });
     return false;
   }
-  if (!open) await tx.courseReview.create({ data: { courseId, isChange: true, submittedBy: actor.id } });
+  if (open && c.pendingTitle === before.pendingTitle && c.pendingPrice === before.pendingPrice) return true;
+  // Otro valor es otra revisión: así nadie aprueba algo distinto de lo que tiene en pantalla.
+  if (open) await tx.courseReview.update({ where: { id: open.id }, data: { status: "WITHDRAWN" } });
+  await tx.courseReview.create({ data: { courseId, isChange: true, submittedBy: actor.id } });
   return true;
 }
 
@@ -112,7 +115,7 @@ export const updateDetails = (db: PrismaClient, actor: Actor, id: string, input:
     const { title, ...rest } = input;
     if (isApproved(c.status)) {
       await tx.course.update({ where: { id }, data: { ...rest, pendingTitle: title === c.title ? null : title } });
-      return { pending: await syncPending(tx, actor, id) };
+      return { pending: await syncPending(tx, actor, id, c) };
     }
     await tx.course.update({ where: { id }, data: { ...rest, title, slug: await freeSlug(tx, title, id) } });
     return { pending: false };
@@ -122,7 +125,7 @@ export const updatePrice = (db: PrismaClient, actor: Actor, id: string, input: I
   change(db, actor, id, { manage: true }, async (tx, c) => {
     if (isApproved(c.status)) {
       await tx.course.update({ where: { id }, data: { inSubscription: input.inSubscription, pendingPrice: input.price === c.price ? null : input.price } });
-      return { pending: await syncPending(tx, actor, id) };
+      return { pending: await syncPending(tx, actor, id, c) };
     }
     await tx.course.update({ where: { id }, data: input });
     return { pending: false };

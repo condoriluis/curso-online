@@ -2,7 +2,7 @@ import { canViewAsset } from "@/modules/auth/policy";
 import { currentUser } from "@/modules/auth/session";
 import { db } from "@/modules/db";
 import { enrollmentOf } from "@/modules/learning/access";
-import { serve } from "@/modules/storage/files";
+import { isPlayer, serve } from "@/modules/storage/files";
 
 const lesson = { select: { isPreview: true, isVisible: true } };
 
@@ -21,10 +21,14 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   });
   // La misma respuesta para "no existe" y "no puedes verlo": no revela qué archivos hay.
   if (!allowed) return new Response("No encontrado", { status: 404 });
+  // Un video se entrega al reproductor, no a una pestaña ni a un enlace de descarga.
+  if (asset.kind === "VIDEO" && !isPlayer(request.headers.get("sec-fetch-dest"))) return new Response("No encontrado", { status: 404 });
   const attachment = asset.kind === "FILE" && !asset.captionsOf;
   return serve(id, request, {
     "Content-Type": asset.mime,
     "Content-Disposition": `${attachment ? "attachment" : "inline"}; filename*=UTF-8''${encodeURIComponent(asset.name).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16)}`)}`,
+    // Otra página no puede incrustar el archivo aprovechando la sesión abierta.
+    ...(!asset.coverOf && { "Cross-Origin-Resource-Policy": "same-origin" }),
     "Content-Security-Policy": "default-src 'none'; sandbox",
     "Cache-Control": asset.coverOf && asset.course.status === "PUBLISHED" ? "public, max-age=86400" : "private, no-store",
   });

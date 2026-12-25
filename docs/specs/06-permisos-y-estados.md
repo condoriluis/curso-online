@@ -72,10 +72,11 @@ Cualquier otra transición es un error y no cambia nada.
 - **Pago de un pedido vencido:** se acepta el comprobante hasta 7 días después, si su cupón sigue libre. Más tarde lo resuelve administración.
 - **Monto o moneda distintos:** no se concede acceso; pasa a revisión manual.
 - **Cupón agotado durante el checkout:** se recalcula y se pide confirmar el nuevo total.
-- **Reembolso de un curso:** se hace por compra, no por pedido entero. El acceso pasa a depender de la suscripción y el avance se conserva.
+- **Reembolso de un curso:** se hace por compra, no por pedido entero. El acceso pasa a depender de la suscripción y el avance se conserva. No se puede pedir si ya se emitió el certificado.
+- **Certificado tras un reembolso:** deja de valer si la persona pierde el acceso al curso. En una suscripción, solo los emitidos desde el inicio del período devuelto. Administración puede restaurarlo.
 - **Reembolso de una suscripción:** solo el período más reciente; el acceso termina al momento.
 - **Renovar antes de vencer:** el período nuevo empieza donde termina el actual.
-- **Comprobante repetido:** el mismo archivo o número de operación en otro pedido se señala a quien revisa.
+- **Comprobante repetido:** el mismo archivo o número de operación en otro pedido se señala a quien revisa. El número es obligatorio y se compara sin espacios ni guiones.
 - **Comprobante en revisión:** el pedido no vence ni se cancela mientras tanto.
 - **Reembolso con saldo ya retirado:** el saldo queda negativo y se compensa con ventas futuras.
 - **Titular suspendido:** sus cursos salen del catálogo y no admiten alumnos nuevos; los actuales conservan el acceso.
@@ -83,5 +84,6 @@ Cualquier otra transición es un error y no cambia nada.
 - **Quiz sin intentos:** el instructor puede conceder uno adicional.
 - **Envíos simultáneos:** nunca superan el límite de intentos ni emiten dos certificados.
 - **Avance:** cuenta las clases obligatorias visibles; si no hay ninguna obligatoria, cuentan todas. Un cuestionario solo se completa al aprobarlo.
+- **Dispositivos:** ingresar en uno de más cierra la sesión más antigua. Se ven y se cierran en Mi cuenta, Seguridad.
 - **Acceso retirado:** corta clases, videos, archivos y subtítulos al momento; conserva el avance. La persona no puede volver a inscribirse sola.
 - **Certificado:** conserva el nombre y el título del día en que se emitió. Si lo pendiente deja de exigirse, el alumno lo solicita.

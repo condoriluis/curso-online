@@ -63,7 +63,7 @@ export default async function LessonPage(props: Props) {
       {student && <Visit lesson={l.id} />}
       <div className="min-w-0">
         {!student && <p className="bg-tint px-4 py-3 text-center">Ves el curso como instructor o administrador: tu avance no se registra. <Link className="link" href={`/instructor/cursos/${course.id}/temario/${l.id}`}>Editar clase</Link></p>}
-        {l.videoId && <div className="sala max-lg:sticky max-lg:top-0 max-lg:z-20"><VideoPlayer key={l.id} lesson={l.id} src={`/api/archivos/${l.videoId}`} captions={l.captionsId ? `/api/archivos/${l.captionsId}` : undefined} start={progress?.positionSec ?? 0} record={student} next={next} /></div>}
+        {l.videoId && <div className="sala max-lg:sticky max-lg:top-0 max-lg:z-20"><VideoPlayer key={l.id} lesson={l.id} src={`/api/archivos/${l.videoId}`} captions={l.captionsId ? `/api/archivos/${l.captionsId}` : undefined} start={progress?.positionSec ?? 0} record={student} mark={student ? user.email : undefined} next={next} /></div>}
         <div className="mx-auto max-w-4xl px-4 py-8 sm:px-8 lg:py-10">
           <p className="text-soft lg:hidden"><Link className="link" href="/aprender">Mi aprendizaje</Link></p>
           <h1 className="mt-2 text-3xl sm:text-4xl lg:mt-0">{l.title}</h1>
