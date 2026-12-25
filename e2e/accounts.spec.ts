@@ -1,3 +1,4 @@
+import { Client } from "pg";
 import { expect, mailLink, PASSWORD, signIn, signInAdmin, test, totp } from "./helpers";
 
 test("registro, confirmación, cierre y recuperación de contraseña", async ({ page }) => {
@@ -84,6 +85,20 @@ test("demasiados intentos se bloquean", async ({ page }) => {
   }).toPass({ timeout: 15000, intervals: [50] });
 });
 
+test("la sesión de administración vence a las 12 horas", async ({ page }) => {
+  await signInAdmin(page, "vencida@example.com");
+  await page.goto("/admin/pedidos");
+  await expect(page.getByRole("heading", { level: 1, name: "Pedidos" })).toBeVisible();
+  const db = new Client({ connectionString: process.env.E2E_DATABASE_URL });
+  await db.connect();
+  const { rowCount } = await db.query(`UPDATE "Session" SET "createdAt" = "createdAt" - interval '13 hours' WHERE "userId" = (SELECT "id" FROM "User" WHERE "email" = 'vencida@example.com')`);
+  await db.end();
+  expect(rowCount).toBeGreaterThan(0);
+  await page.goto("/admin/pedidos");
+  await expect(page).toHaveURL(/ingresar/);
+  expect((await page.request.get("/api/reportes?vista=periodo")).status()).toBeGreaterThanOrEqual(400);
+});
+
 test("administrador: dos pasos obligatorio, solicitudes, usuarios, categorías y auditoría", async ({ page, browser }) => {
   test.setTimeout(60_000);
   page.on("dialog", (d) => d.accept());
@@ -91,7 +106,7 @@ test("administrador: dos pasos obligatorio, solicitudes, usuarios, categorías y
   await expect(page.getByRole("heading", { name: "Resumen" })).toBeVisible();
 
   // Solicitud: rechazar exige motivo; aprobar abre el panel de instructor.
-  await page.getByRole("link", { name: "Solicitudes", exact: true }).click();
+  await page.getByRole("link", { name: /^Solicitudes/ }).click();
   await page.getByRole("button", { name: "Rechazar" }).click();
   await expect(page.getByText("Explica el motivo")).toBeVisible();
   await page.getByRole("button", { name: "Aprobar" }).click();

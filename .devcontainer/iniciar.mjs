@@ -40,7 +40,7 @@ watch(process.env.MAIL_DIR, (_, file) => {
 });
 
 server.listen(3000, () => console.log(`
-Curso Online está en marcha: ${url.origin}
+Lucho dev está en marcha: ${url.origin}
 
   Administración  admin@example.com
   Instructora     marina@example.com

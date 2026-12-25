@@ -103,7 +103,7 @@ App móvil nativa, clases en vivo y varios idiomas.
 | 6 | Retiro mínimo | 350 BOB, revisión manual |
 | 7 | Plazo de gracia por cobro fallido | 3 días |
 | 8 | Video | Almacenamiento propio y privado; Cloudflare Stream como opción al crecer |
-| 9 | Nombre, logo y dominio | Provisional: "Curso Online" |
+| 9 | Nombre, logo y dominio | **Decididos** nombre y logo: Lucho dev. Dominio pendiente |
 | 10 | Migración de datos | Ninguna |
 
 Los valores 3 a 7 se cambian desde el panel, sin tocar código.

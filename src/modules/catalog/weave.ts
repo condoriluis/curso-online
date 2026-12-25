@@ -5,8 +5,8 @@
 export type Threads = readonly [ground: string, ...string[]];
 /** Un juego de hilos por categoría principal. El primero es el fondo y va siempre con texto blanco. */
 export const THREADS: readonly Threads[] = [
-  ["#0b4a3a", "#ffb81c", "#d8336b", "#7fd1ae", "#fff4de"],
-  ["#1b2d6b", "#ff7d33", "#6ec4ea", "#ffc83a", "#fff4de"],
+  ["#1d36b8", "#ffb81c", "#ff5c7c", "#8ec5ff", "#fff4de"],
+  ["#0b4a3a", "#ff7d33", "#7fd1ae", "#ffc83a", "#fff4de"],
   ["#8a1c4c", "#ff9340", "#1aa79a", "#ffb4c6", "#fff4de"],
   ["#74300f", "#ffc02e", "#23a99c", "#f0668a", "#fff4de"],
 ];

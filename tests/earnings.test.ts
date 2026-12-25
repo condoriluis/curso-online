@@ -88,10 +88,10 @@ describe("cálculos", () => {
     expect([year.first, year.last, buckets(year).length]).toEqual(["2026-03-01", "2027-02-28", 12]);
   });
   it("cualquier color de marca queda legible", () => {
-    for (const c of ["#ffff00", "#000000", "#ffffff", "#ff0000", "#0b4a3a", "#7fb3ff"]) {
+    for (const c of ["#ffff00", "#000000", "#ffffff", "#ff0000", "#1d36b8", "#0b4a3a", "#7fb3ff"]) {
       const { light, dark } = palette(c);
       for (const bg of ["#ffffff", light.tint]) expect(contrast(light.action, bg), c).toBeGreaterThanOrEqual(4.5);
-      for (const bg of ["#101714", dark.tint]) expect(contrast(dark.action, bg), c).toBeGreaterThanOrEqual(4.5);
+      for (const bg of ["#0e111a", dark.tint]) expect(contrast(dark.action, bg), c).toBeGreaterThanOrEqual(4.5);
       expect(contrast(light.action, light["on-action"])).toBeGreaterThanOrEqual(4.5);
       expect(contrast(dark.action, dark["on-action"])).toBeGreaterThanOrEqual(4.5);
     }

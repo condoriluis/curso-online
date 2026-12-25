@@ -9,14 +9,21 @@ import { publicPages, site } from "@/modules/site/queries";
 import { networks, whatsappUrl } from "@/modules/site/settings";
 import { ButtonLink } from "./kit";
 import { Strip } from "./weave";
-import { MobileMenu, SideNav, SignOut, ThemeButton } from "./header-client";
+import { MobileMenu, SideNav, type NavGroup, SignOut, ThemeButton } from "./header-client";
+
+/** La L de Lucho y el signo de la terminal, en puntos como los tejidos. Mismo dibujo que public/icon.svg. */
+const Mark = ({ className }: { className: string }) => (
+  <svg aria-hidden viewBox="0 0 20 20" shapeRendering="crispEdges" className={`cover shrink-0 rounded-md ${className}`} data-tone="0">
+    <path fill="#fff" d="M4 3h3v11h9v3H4z" /><path fill="#ffb81c" d="M9 3h2v2h2v2h2v2h-2v2h-2v2H9v-2h2V9h2V7h-2V5H9z" />
+  </svg>
+);
 
 export async function Logo() {
   const { name, logoId } = await site();
   return (
     <Link href="/" className="flex items-center gap-2 whitespace-nowrap font-display text-lg font-bold sm:gap-2.5 sm:text-xl tracking-tight">
       {/* eslint-disable-next-line @next/next/no-img-element -- tamaño fijo y ya reducido al subirlo */}
-      {logoId ? <img src={`/api/marca?v=${logoId}`} alt="" className="max-h-9 max-w-24" /> : <svg aria-hidden viewBox="0 0 24 24" className="size-6" stroke="currentColor" strokeWidth="2.4"><path d="M1 4h4M9 4h14M1 12h4M9 12h14M1 20h4M9 20h8" /></svg>}
+      {logoId ? <img src={`/api/marca?v=${logoId}`} alt="" className="max-h-9 max-w-24" /> : <Mark className="size-9" />}
       <span className="max-w-[11rem] truncate sm:max-w-none">{name}</span>
     </Link>
   );
@@ -82,11 +89,11 @@ export async function Footer() {
   );
 }
 
-export function PanelLayout({ links, label, children }: { links: { href: string; label: string }[]; label: string; children: ReactNode }) {
+export function PanelLayout({ groups, label, children }: { groups: NavGroup[]; label: string; children: ReactNode }) {
   return (
-    <div className="wrap grid gap-8 py-8 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-12 lg:py-12">
-      <SideNav links={links} label={label} />
-      <div className="min-w-0">{children}</div>
+    <div className="mx-auto grid w-full max-w-[90rem] lg:-mb-24 lg:min-h-[calc(100dvh-4.25rem)] lg:grid-cols-[15.5rem_minmax(0,1fr)]">
+      <SideNav groups={groups} label={label} />
+      <div className="min-w-0 px-[clamp(1.125rem,4vw,3.5rem)] py-8 lg:py-10">{children}</div>
     </div>
   );
 }

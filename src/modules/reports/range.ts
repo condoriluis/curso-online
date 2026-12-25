@@ -16,6 +16,8 @@ export function readRange(from: unknown, to: unknown, now = new Date()) {
   const days = Math.round((Date.parse(b) - Date.parse(a)) / DAY) + 1;
   return { first: a, last: b, from: dayStart(a), to: new Date(dayStart(b).getTime() + DAY), unit: days <= 62 ? ("day" as const) : ("month" as const) };
 }
+/** Los últimos días hasta hoy, en Bolivia. */
+export const lastDays = (n: number, now = new Date()) => readRange(iso(new Date(now.getTime() - 4 * 3600_000 - (n - 1) * DAY)), undefined, now);
 export type Range = ReturnType<typeof readRange>;
 
 /** Todos los días o meses del período, también los que no tuvieron ventas. */

@@ -1,6 +1,8 @@
-# Curso Online
+# Lucho dev
 
-Plataforma de cursos online con varios instructores y panel de administración.
+![Logo de Lucho dev](public/logo.svg)
+
+Academia online con varios instructores y panel de administración.
 
 **Funciona hoy:** inicio, catálogo con búsqueda y filtros, fichas, clases de muestra, perfiles de instructor, autoría de cursos con video y revisión, área de estudio con avance, cuestionarios, notas, preguntas y certificados verificables, avisos, carrito, cupones, suscripciones y pagos en bolivianos por QR o transferencia con reembolsos, cuentas con verificación en dos pasos, solicitudes para enseñar y administración de usuarios, solicitudes, cursos destacados, categorías, auditoría, ganancias y retiros de instructores, reparto de suscripciones, reportes con CSV, moderación, marca, páginas y textos editables, descarga de datos y eliminación de cuenta.
 **Para publicar falta** un servidor con dominio, un servicio de correo, tus datos de cobro y revisar los textos legales. Consulta la [guía de operación](docs/operacion.md) y el [plan](docs/specs/04-plan.md).

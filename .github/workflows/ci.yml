@@ -48,7 +48,7 @@ jobs:
           EOF
       - run: docker compose up -d --build --wait --wait-timeout 180
       - run: curl --fail --insecure --retry 10 --retry-all-errors https://localhost/api/salud
-      - run: curl --fail --insecure --silent https://localhost/ | grep -q "Curso Online"
+      - run: curl --fail --insecure --silent https://localhost/ | grep -q "Lucho dev"
       - name: Tareas y copia
         run: |
           docker compose exec -T tareas npm run --silent jobs

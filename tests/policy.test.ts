@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canApplyAsInstructor, canTeach, canUseAdmin, canViewAsset, canViewCourse, safeNext, type Actor } from "@/modules/auth/policy";
+import { canApplyAsInstructor, canTeach, canUseAdmin, canViewAsset, canViewCourse, safeNext, sessionExpired, type Actor } from "@/modules/auth/policy";
 
 const actor = (x: Partial<Actor> = {}): Actor => ({ id: "a", role: "USER", status: "ACTIVE", twoFactorEnabled: false, isInstructor: false, ...x });
 const admin = actor({ role: "ADMIN", twoFactorEnabled: true });
@@ -11,6 +11,12 @@ describe("permisos", () => {
     expect(canUseAdmin({ ...admin, status: "SUSPENDED" })).toBe(false);
     expect(canUseAdmin(actor({ twoFactorEnabled: true, isInstructor: true }))).toBe(false);
     expect(canUseAdmin(null)).toBe(false);
+  });
+  it("una sesión de administración dura 12 horas; las demás no cambian", () => {
+    const at = new Date("2027-01-01T00:00:00Z"), later = (h: number) => new Date(at.getTime() + h * 3600_000);
+    expect(sessionExpired("ADMIN", at, later(11.9))).toBe(false);
+    expect(sessionExpired("ADMIN", at, later(12.1))).toBe(true);
+    expect(sessionExpired("USER", at, later(200))).toBe(false);
   });
   it("un borrador solo lo ven sus instructores y administradores", () => {
     const draft = { status: "DRAFT", instructorIds: ["a"] };

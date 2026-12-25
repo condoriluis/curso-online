@@ -79,7 +79,7 @@ export default async function Home() {
             <div>
               <div className="cover grid aspect-video place-items-center" data-tone={tone(lead.category)}>
                 <Weave seed={lead.slug} tone={tone(lead.category)} className="col-start-1 row-start-1 size-full" />
-                <span className="col-start-1 row-start-1 grid size-16 place-items-center rounded-full bg-[#15181b] text-white"><Play className="ml-1 size-7 fill-current" /></span>
+                <span className="col-start-1 row-start-1 grid size-16 place-items-center rounded-full bg-[#10131c] text-white"><Play className="ml-1 size-7 fill-current" /></span>
               </div>
               <div className="h-1.5 bg-line"><div className="h-full w-2/5 bg-progress" /></div>
               <div className="p-5"><p className="font-display text-lg font-bold">{lead.modules[1]?.title ?? lead.title}</p><p className="mt-3 border-l-2 border-progress pl-3 text-sm text-soft"><span className="num text-ink">4:12</span> Volver a ver esta parte antes de practicar.</p></div>

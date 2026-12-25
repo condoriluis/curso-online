@@ -16,7 +16,7 @@ function html(mail: Mail, name: string, color: string) {
   const button = mail.url
     ? `<p style="margin:28px 0"><a href="${escape(mail.url)}" style="background:${color};color:#fff;padding:13px 20px;border-radius:4px;text-decoration:none;font-weight:600">${escape(mail.action ?? "Abrir")}</a></p><p style="font-size:13px;color:#56635d">Si el botón no funciona, copia este enlace:<br>${escape(mail.url)}</p>`
     : "";
-  return `<div style="font-family:system-ui,sans-serif;max-width:520px;margin:0 auto;padding:32px 20px;color:#14201b;line-height:1.55"><h1 style="font-size:22px">${escape(mail.subject)}</h1><p>${escape(mail.text)}</p>${button}<p style="font-size:13px;color:#56635d;border-top:1px solid #d3dad5;padding-top:14px">${escape(name)}</p></div>`;
+  return `<div style="font-family:system-ui,sans-serif;max-width:520px;margin:0 auto;padding:32px 20px;color:#10131c;line-height:1.55"><h1 style="font-size:22px">${escape(mail.subject)}</h1><p>${escape(mail.text)}</p>${button}<p style="font-size:13px;color:#56635d;border-top:1px solid #d3dad5;padding-top:14px">${escape(name)}</p></div>`;
 }
 
 export async function sendMail(mail: Mail) {
