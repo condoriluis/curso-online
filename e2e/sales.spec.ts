@@ -40,11 +40,12 @@ test("comprar por transferencia, corregir el comprobante, estudiar y pedir reemb
 
   // Un archivo que no es imagen ni PDF se rechaza; una captura, se acepta.
   const input = page.getByLabel(/Foto, captura o PDF/);
+  await page.getByLabel("Número de operación").fill("OP-77");
   await input.setInputFiles({ name: "pago.png", mimeType: "image/png", buffer: Buffer.from("<script>alert(1)</script>") });
   await page.getByRole("button", { name: "Enviar comprobante" }).click();
   await expect(page.getByText("Usa una foto o captura")).toBeVisible();
   await input.setInputFiles(await image("#888888"));
-  await page.getByLabel("Número de operación (opcional)").fill("OP-77");
+  await page.getByLabel("Número de operación").fill("OP-77");
   await page.getByRole("button", { name: "Enviar comprobante" }).click();
   await expect(page.getByText("Recibimos tu comprobante")).toBeVisible();
   const receipt = (await page.locator('a[href^="/api/comprobantes/"]').last().getAttribute("href"))!;
@@ -59,12 +60,13 @@ test("comprar por transferencia, corregir el comprobante, estudiar y pedir reemb
 
   await admin.goto("/admin/pedidos");
   await admin.getByRole("link", { name: number }).click();
-  await expect(admin.getByText("Operación OP-77.")).toBeVisible();
+  await expect(admin.getByText("Operación OP77.")).toBeVisible();
   await admin.getByLabel("Comentario").fill("No se lee el monto.");
   await admin.getByRole("button", { name: "Rechazar" }).click();
   await expect(admin.getByText("Falta el pago")).toBeVisible();
   await page.goto(await mailLink("compras@example.com", /No pudimos confirmar/));
   await expect(page.getByText("No pudimos confirmar tu pago: No se lee el monto.")).toBeVisible();
+  await page.getByLabel("Número de operación").fill("OP-78");
   await input.setInputFiles({ name: "pago.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF") });
   await page.getByRole("button", { name: "Enviar comprobante" }).click();
   await expect(page.getByText("Recibimos tu comprobante")).toBeVisible();

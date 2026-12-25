@@ -2,6 +2,8 @@ import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { afterAll, beforeEach, expect, it } from "vitest";
 import { PrismaClient } from "@/generated/prisma/client";
+import { closeOldSessions } from "@/modules/auth/devices";
+import { allow, forget } from "@/modules/auth/limits";
 import { changeUser } from "@/modules/users/service";
 
 // Vacía las cuentas de la base de pruebas antes de cada caso.
@@ -48,4 +50,28 @@ it("la base impide dos solicitudes pendientes", async () => {
   const data = { userId: u.id, topic: "t", motivation: "m" };
   await db.instructorApplication.create({ data });
   await expect(db.instructorApplication.create({ data })).rejects.toMatchObject({ code: "P2002" });
+});
+
+it("al ingresar en un dispositivo de más se cierra el más antiguo, solo de esa cuenta", async () => {
+  const [u, other] = [await add("u"), await add("otra")];
+  const open = (userId: string, id: string, day: number) => db.session.create({ data: { id, userId, token: id, expiresAt: new Date(Date.now() + 1e6), createdAt: new Date(2027, 0, day) } });
+  await open(other.id, "ajena", 1);
+  for (const [i, id] of ["primera", "segunda", "tercera"].entries()) { await open(u.id, id, i + 1); await closeOldSessions(db, u.id, id, 3); }
+  expect(await db.session.count({ where: { userId: u.id } })).toBe(3);
+  await open(u.id, "cuarta", 4);
+  await closeOldSessions(db, u.id, "cuarta", 3);
+  expect((await db.session.findMany({ orderBy: { createdAt: "asc" }, select: { id: true } })).map((s) => s.id)).toEqual(["ajena", "segunda", "tercera", "cuarta"]);
+});
+
+it("el límite por correo no depende de la IP, vence y es de cada cuenta", async () => {
+  await db.rateLimit.deleteMany();
+  const now = Date.now(), use = (email: string, at = now) => allow(db, "ingreso", email, 2, at);
+  // A la vez: solo caben dos.
+  expect((await Promise.all([1, 2, 3, 4].map(() => use("Ana@example.com")))).filter(Boolean)).toHaveLength(2);
+  expect(await use("ana@example.com ")).toBe(false);
+  expect(await use("otra@example.com")).toBe(true);
+  expect(await use("ana@example.com", now + 16 * 60_000)).toBe(true);
+  await use("ana@example.com", now + 16 * 60_000);
+  await forget(db, "ingreso", "ana@example.com");
+  expect(await use("ana@example.com", now + 16 * 60_000)).toBe(true);
 });

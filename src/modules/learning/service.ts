@@ -268,7 +268,7 @@ export async function changeThread(db: PrismaClient, actor: Actor, threadId: str
       await tx.thread.delete({ where: { id: threadId } });
       return;
     }
-    await tx.thread.update({ where: { id: threadId }, data: { resolve: { resolved: true }, reopen: { resolved: false }, hide: { status: "HIDDEN" as const, hiddenByAdmin: canUseAdmin(actor) }, show: { status: "VISIBLE" as const, hiddenByAdmin: false } }[change] });
+    await tx.thread.update({ where: { id: threadId }, data: { resolve: { resolved: true }, reopen: { resolved: false }, hide: { status: "HIDDEN" as const, hiddenByAdmin: thread.hiddenByAdmin || canUseAdmin(actor) }, show: { status: "VISIBLE" as const, hiddenByAdmin: false } }[change] });
     if (change === "hide" || change === "show") await audit(tx, { actorId: actor.id, action: `thread.${change}`, targetType: "Thread", targetId: threadId, detail: { name: thread.title } });
   });
 }
@@ -282,7 +282,7 @@ export async function changeReply(db: PrismaClient, actor: Actor, replyId: strin
     if (change === "show" && reply.hiddenByAdmin && !canUseAdmin(actor)) throw new RuleError(KEPT);
     if (change === "delete") await tx.reply.delete({ where: { id: replyId } });
     else {
-      await tx.reply.update({ where: { id: replyId }, data: change === "hide" ? { status: "HIDDEN", hiddenByAdmin: canUseAdmin(actor) } : { status: "VISIBLE", hiddenByAdmin: false } });
+      await tx.reply.update({ where: { id: replyId }, data: change === "hide" ? { status: "HIDDEN", hiddenByAdmin: reply.hiddenByAdmin || canUseAdmin(actor) } : { status: "VISIBLE", hiddenByAdmin: false } });
       await audit(tx, { actorId: actor.id, action: `reply.${change}`, targetType: "Reply", targetId: replyId, detail: { name: reply.thread.title } });
     }
   });

@@ -290,6 +290,9 @@ describe("moderación y contenido", () => {
     await changeThread(db, owner, id, "hide"); await changeThread(db, owner, id, "show");
     await moderate(db, admin, "THREAD", id, true);
     await expect(changeThread(db, owner, id, "show")).rejects.toThrow(/ocultó la administración/);
+    // Volver a ocultarla no le quita la marca de administración.
+    await changeThread(db, owner, id, "hide");
+    await expect(changeThread(db, owner, id, "show")).rejects.toThrow(/ocultó la administración/);
     await moderate(db, admin, "THREAD", id, false);
     expect(await db.thread.findUniqueOrThrow({ where: { id } })).toMatchObject({ status: "VISIBLE", hiddenByAdmin: false });
   });

@@ -19,7 +19,7 @@ export default async function LessonView({ params }: Props) {
     <article className="wrap max-w-4xl py-10 lg:py-12">
       <p className="text-soft">{l.isPreview ? "Clase de muestra de " : "Vista previa de una clase de "}<Link className="link" href={`/cursos/${slug}`}>{l.module.course.title}</Link></p>
       <h1 className="mt-3 text-4xl sm:text-5xl">{l.title}</h1>
-      {l.videoId && <video controls preload="metadata" src={`/api/archivos/${l.videoId}`} className="mt-8 aspect-video w-full rounded-md bg-black">{l.captionsId && <track kind="captions" srcLang="es" label="Español" src={`/api/archivos/${l.captionsId}`} />}</video>}
+      {l.videoId && <video controls controlsList="nodownload" preload="metadata" src={`/api/archivos/${l.videoId}`} className="mt-8 aspect-video w-full rounded-md bg-black">{l.captionsId && <track kind="captions" srcLang="es" label="Español" src={`/api/archivos/${l.captionsId}`} />}</video>}
       {l.content && <div className="mt-8 max-w-prose text-lg leading-relaxed"><RichText text={l.content} /></div>}
       {l.quiz && (l.editor ? (
         <ol className="mt-8 space-y-7">{l.quiz.questions.map((q, i) => <li key={q.id}><h2 className="text-xl">{i + 1}. {inline(q.text)}</h2><ul className="mt-3 space-y-1.5">{q.options.map((o) => <li key={o.id} className={`flex gap-2 ${o.isCorrect ? "font-semibold text-action" : ""}`}>{o.isCorrect ? <Check aria-label="Correcta:" className="mt-0.5 size-5 shrink-0" /> : <span aria-hidden className="w-5" />}<span>{inline(o.text)}</span></li>)}</ul>{q.explanation && <p className="mt-2 text-soft">{inline(q.explanation)}</p>}</li>)}</ol>

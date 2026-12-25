@@ -22,7 +22,7 @@ export default async function Pay({ searchParams }: { searchParams: Promise<{ pl
   const q = await quote(db, user, { planId, code: "" }).catch((e) => { if (e instanceof RuleError) return e.message; throw e; });
   const problem = typeof q === "string" ? q : canSell(s) ? null : "Las compras abren pronto. Estamos preparando los medios de pago.";
   if (typeof q === "string" || problem) return <div className="wrap max-w-3xl py-14"><PageTitle title="Confirma tu pedido" /><Empty title="Este pedido no puede continuar" action={<div className="flex flex-wrap gap-3"><ButtonLink href="/pedidos">Mis pedidos</ButtonLink><ButtonLink kind="secondary" href={planId ? "/planes" : "/carrito"}>Volver</ButtonLink></div>}>{problem}</Empty></div>;
-  const policy = s.refundDays ? `Puedes pedirlo durante ${plural(s.refundDays, "día", "días")} desde el pago${planId ? "." : `, si avanzaste menos del ${s.refundMaxPct} % del curso.`} La devolución se hace a tu cuenta bancaria.` : "Esta compra no admite devoluciones, salvo lo que exija la ley.";
+  const policy = s.refundDays ? `Puedes pedirlo durante ${plural(s.refundDays, "día", "días")} desde el pago${planId ? "." : `, si avanzaste menos del ${s.refundMaxPct} % del curso y no recibiste su certificado.`} ${planId ? "Los certificados obtenidos en ese período dejan de valer. " : ""}La devolución se hace a tu cuenta bancaria.` : "Esta compra no admite devoluciones, salvo lo que exija la ley.";
   return (
     <div className="wrap max-w-5xl py-10 lg:py-14">
       <PageTitle title="Confirma tu pedido">Al continuar verás el QR y los datos para pagar.</PageTitle>

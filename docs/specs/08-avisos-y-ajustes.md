@@ -23,7 +23,7 @@ Los avisos de seguridad y de dinero no se pueden desactivar. El correo comercial
 - **Contacto:** correo, WhatsApp, dirección y redes.
 - **Cobro:** moneda, medios activos y datos para transferencia o QR.
 - **Reglas:** comisión, plazo de reembolso, recompensa, retiro mínimo y plazo de gracia.
-- **Límites:** tamaño y duración de video, dispositivos simultáneos.
+- **Límites:** tamaño de video y dispositivos a la vez, en `.env`.
 - **Módulos:** activar o desactivar suscripción, compra individual, foro y recompensas.
 
 Cambiar un porcentaje afecta solo a ventas futuras. Todo cambio queda en auditoría.
