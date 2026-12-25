@@ -7,6 +7,7 @@ import { ClaimCertificate } from "@/ui/learn/buttons";
 import { Progress } from "@/ui/learn/progress";
 import { tone } from "@/ui/course";
 import { ButtonLink, Empty, PageTitle, Tag } from "@/ui/kit";
+import { Weave } from "@/ui/weave";
 
 export const metadata: Metadata = { title: "Mi aprendizaje", robots: { index: false } };
 
@@ -28,9 +29,10 @@ export default async function Learning() {
       <PageTitle title="Mi aprendizaje" />
       {!courses.length && <Empty title="Todavía no estás en ningún curso" action={<ButtonLink href="/cursos?precio=gratis">Ver cursos gratuitos</ButtonLink>}>Elige uno y empieza hoy. Tu avance se guarda solo y puedes seguir desde cualquier dispositivo.</Empty>}
       {first && (
-        <section aria-label="Continuar" className="cover rounded-md p-6 sm:p-9" data-tone={tone(first.course.category)}>
+        <section aria-label="Continuar" className="cover relative overflow-hidden rounded-md p-6 sm:p-9" data-tone={tone(first.course.category)}>
+          <Weave seed={first.course.slug} tone={tone(first.course.category)} cols={20} rows={20} className="absolute inset-y-0 right-0 hidden h-full w-[28%] lg:block" />
           <p>Continúa donde quedaste</p>
-          <h2 className="mt-2 max-w-3xl text-3xl sm:text-4xl">{first.course.title}</h2>
+          <h2 className="mt-2 text-3xl sm:text-4xl lg:max-w-[68%]">{first.course.title}</h2>
           {first.next && <p className="mt-3 text-lg text-white/90">{first.next.title}</p>}
           <div className="mt-7 flex flex-wrap items-center gap-x-8 gap-y-4">
             {first.progress.complete ? <ClaimCertificate course={first.courseId} /> : <Link href={`/aprender/${first.course.slug}${first.next ? `/${first.next.id}` : ""}`} className="inline-flex min-h-12 items-center rounded-md bg-white px-5 font-semibold text-[#14201b] hover:bg-white/90">{first.progress.done || first.lastLessonId ? "Continuar" : "Empezar"}</Link>}

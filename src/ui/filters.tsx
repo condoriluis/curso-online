@@ -22,7 +22,7 @@ export function FilterBar({ filters, categories }: Props) {
   );
   return (
     // La clave reinicia los campos cuando la dirección cambia por un enlace.
-    <Form key={catalogUrl(filters)} action="/cursos" role="search" className="border-y border-line py-5">
+    <Form key={catalogUrl(filters)} action="/cursos" role="search" className="rounded-md bg-band p-4 sm:p-5">
       <div className="flex flex-wrap gap-2">
         <label htmlFor="q" className="sr-only">Buscar cursos</label>
         <input id="q" name="q" type="search" maxLength={80} defaultValue={filters.q} placeholder="Tema, curso o instructor" className={`${inputClass} min-w-0 flex-1`} />
@@ -31,18 +31,16 @@ export function FilterBar({ filters, categories }: Props) {
           <SlidersHorizontal aria-hidden className="size-5" />Filtros{count > 0 && ` (${count})`}
         </button>
       </div>
-      <div id="filtros" className={`${open ? "grid" : "hidden"} mt-4 gap-3 sm:grid-cols-2 lg:grid lg:grid-cols-6`}>
+      <div id="filtros" className={`${open ? "grid" : "hidden"} mt-4 gap-3 sm:grid-cols-2 lg:grid lg:grid-cols-7`}>
         {select("categoria", "Categoría", "Todas", categories.flatMap((c) => [[c.slug, c.name] as [string, string], ...c.children.map((x) => [x.slug, `${c.name}: ${x.name}`] as [string, string])]))}
         {select("nivel", "Nivel", "Todos", Object.entries(levels))}
         {select("precio", "Precio", "Todos", Object.entries(prices))}
         {select("duracion", "Duración", "Todas", Object.entries(durations))}
         {select("valoracion", "Valoración", "Todas", [["4", "4 o más"], ["4.5", "4,5 o más"]])}
         {select("orden", "Ordenar por", null, Object.entries(sorts))}
+        <button className={`${buttonClass("secondary")} self-end`}>Aplicar</button>
       </div>
-      <div className={`${open || count ? "flex" : "hidden lg:flex"} mt-4 items-center gap-5`}>
-        <button className={buttonClass("secondary", true)}>Aplicar filtros</button>
-        {count > 0 && <Link className="link text-sm" href={catalogUrl({ q: filters.q, orden: filters.orden })}>Quitar filtros</Link>}
-      </div>
+      {count > 0 && <Link className="link mt-4 inline-block text-sm" href={catalogUrl({ q: filters.q, orden: filters.orden })}>Quitar filtros</Link>}
     </Form>
   );
 }

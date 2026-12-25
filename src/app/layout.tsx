@@ -1,4 +1,4 @@
-import "@fontsource-variable/bricolage-grotesque";
+import "@fontsource-variable/archivo/wdth.css";
 import "@fontsource-variable/figtree";
 import "./globals.css";
 import type { Metadata } from "next";

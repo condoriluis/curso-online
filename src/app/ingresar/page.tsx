@@ -5,6 +5,7 @@ import { safeNext } from "@/modules/auth/policy";
 import { currentUser } from "@/modules/auth/session";
 import { SignIn } from "@/ui/auth-forms";
 import { Notice } from "@/ui/kit";
+import { AuthFrame } from "@/ui/weave";
 
 export const metadata: Metadata = { title: "Ingresar", robots: { index: false } };
 
@@ -13,10 +14,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const next = safeNext(params.next);
   if (await currentUser()) redirect(next);
   return (
-    <div className="wrap max-w-lg py-14">
+    <AuthFrame>
       <h1 className="mb-7 text-4xl">Ingresar</h1>
       {params.error && <div className="mb-5"><Notice ok={false}>No se pudo completar el acceso. Si administras el sitio, ingresa con correo y contraseña.</Notice></div>}
       <SignIn next={next} google={googleEnabled()} />
-    </div>
+    </AuthFrame>
   );
 }

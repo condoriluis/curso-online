@@ -1,6 +1,6 @@
 /** Deriva todos los tonos de la marca de un solo color, con contraste suficiente para leer (WCAG AA). */
 type Rgb = [number, number, number];
-export const DEFAULT_COLOR = "#0f5a43";
+export const DEFAULT_COLOR = "#0b4a3a";
 const parse = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as Rgb;
 const hex = (c: Rgb) => `#${c.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`;
 const mix = (a: Rgb, b: Rgb, t: number) => a.map((v, i) => v + (b[i]! - v) * t) as Rgb;
@@ -21,14 +21,14 @@ const white: Rgb = [255, 255, 255], black: Rgb = [0, 0, 0];
 
 /** Los tonos elegidos a mano en globals.css para el color original. */
 const original = {
-  light: { action: DEFAULT_COLOR, "action-strong": "#0a4433", "on-action": "#ffffff", tint: "#e2ede7" },
+  light: { action: DEFAULT_COLOR, "action-strong": "#07352a", "on-action": "#ffffff", tint: "#e2ede7" },
   dark: { action: "#74cfa9", "action-strong": "#93dfbf", "on-action": "#0a1f17", tint: "#1d3229" },
 };
 
 export function palette(color: string) {
   if (color === DEFAULT_COLOR) return original;
   const base = parse(color);
-  const tint = hex(mix(parse("#f4f6f4"), base, 0.1)), light = readable(base, black, ["#ffffff", "#f4f6f4", tint], 5);
+  const tint = hex(mix(parse("#f3f5f1"), base, 0.1)), light = readable(base, black, ["#ffffff", "#f3f5f1", tint], 5);
   const darkTint = hex(mix(parse("#18211d"), base, 0.25)), dark = readable(base, white, ["#101714", "#18211d", darkTint], 6);
   return {
     light: { action: light, "action-strong": hex(mix(parse(light), black, 0.25)), "on-action": "#ffffff", tint },

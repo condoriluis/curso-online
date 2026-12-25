@@ -8,6 +8,7 @@ import { cartCount, plansOnSale } from "@/modules/sales/queries";
 import { publicPages, site } from "@/modules/site/queries";
 import { networks, whatsappUrl } from "@/modules/site/settings";
 import { ButtonLink } from "./kit";
+import { Strip } from "./weave";
 import { MobileMenu, SideNav, SignOut, ThemeButton } from "./header-client";
 
 export async function Logo() {
@@ -15,7 +16,7 @@ export async function Logo() {
   return (
     <Link href="/" className="flex items-center gap-2 whitespace-nowrap font-display text-lg font-bold sm:gap-2.5 sm:text-xl tracking-tight">
       {/* eslint-disable-next-line @next/next/no-img-element -- tamaño fijo y ya reducido al subirlo */}
-      {logoId ? <img src={`/api/marca?v=${logoId}`} alt="" className="max-h-9 max-w-24" /> : <svg aria-hidden viewBox="0 0 24 24" className="size-6 text-action" stroke="currentColor" strokeWidth="2.4"><path d="M1 4h4M9 4h14M1 12h4M9 12h14M1 20h4M9 20h8" /></svg>}
+      {logoId ? <img src={`/api/marca?v=${logoId}`} alt="" className="max-h-9 max-w-24" /> : <svg aria-hidden viewBox="0 0 24 24" className="size-6" stroke="currentColor" strokeWidth="2.4"><path d="M1 4h4M9 4h14M1 12h4M9 12h14M1 20h4M9 20h8" /></svg>}
       <span className="max-w-[11rem] truncate sm:max-w-none">{name}</span>
     </Link>
   );
@@ -62,16 +63,17 @@ export async function Header() {
 export async function Footer() {
   const [s, pages] = await Promise.all([site(), publicPages()]);
   const social = Object.entries(networks).filter(([k]) => s[k as keyof typeof networks]);
-  const item = "hover:text-action";
+  const item = "hover:text-white hover:underline hover:underline-offset-4";
   return (
-    <footer className="mt-24 border-t border-line">
-      <div className="wrap flex flex-wrap items-start justify-between gap-x-10 gap-y-6 py-9">
-        <div><Logo />{(s.whatsapp || s.email) && <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1">{s.whatsapp && <a className="link" href={whatsappUrl(s.whatsapp)} rel="noopener noreferrer">Escríbenos por WhatsApp</a>}{s.email && <a className="link break-all" href={`mailto:${s.email}`}>{s.email}</a>}</p>}</div>
-        <ul className="flex max-w-xl flex-wrap gap-x-6 gap-y-2 text-soft">
-          <li><Link className="hover:text-action" href="/cursos">Cursos</Link></li>
-          <li><Link className="hover:text-action" href="/ensenar">Enseñar</Link></li>
-          <li><Link className="hover:text-action" href="/certificados">Verificar certificado</Link></li>
-          <li><Link className="hover:text-action" href="/cuenta">Mi cuenta</Link></li>
+    <footer className="night mt-24">
+      <div className="cover" data-tone="0"><Strip seed="fachada" tone={0} className="h-6 sm:h-8" /></div>
+      <div className="wrap flex flex-wrap items-start justify-between gap-x-10 gap-y-8 py-12">
+        <div className="max-w-sm"><Logo /><p className="mt-4 text-white/80">{s.description}</p>{(s.whatsapp || s.email) && <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1">{s.whatsapp && <a className="underline underline-offset-4" href={whatsappUrl(s.whatsapp)} rel="noopener noreferrer">Escríbenos por WhatsApp</a>}{s.email && <a className="break-all underline underline-offset-4" href={`mailto:${s.email}`}>{s.email}</a>}</p>}</div>
+        <ul className="grid grid-cols-2 gap-x-12 gap-y-2.5 text-white/85 sm:grid-cols-3">
+          <li><Link className={item} href="/cursos">Cursos</Link></li>
+          <li><Link className={item} href="/ensenar">Enseñar</Link></li>
+          <li><Link className={item} href="/certificados">Verificar certificado</Link></li>
+          <li><Link className={item} href="/cuenta">Mi cuenta</Link></li>
           {pages.map((p) => <li key={p.slug}><Link className={item} href={`/${p.slug}`}>{p.title}</Link></li>)}
           {social.map(([k, label]) => <li key={k}><a className={item} href={s[k as keyof typeof networks]} rel="noopener noreferrer">{label}</a></li>)}
         </ul>

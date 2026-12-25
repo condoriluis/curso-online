@@ -3,6 +3,7 @@ import { catalogUrl, parseFilters, type RawParams } from "@/modules/catalog/filt
 import { categoryTree, searchCourses } from "@/modules/catalog/queries";
 import { plural } from "@/modules/format";
 import { CourseCard } from "@/ui/course";
+import { Cover } from "@/ui/weave";
 import { FilterBar } from "@/ui/filters";
 import { ButtonLink, Empty, Pager } from "@/ui/kit";
 
@@ -22,8 +23,8 @@ export default async function Catalog({ searchParams }: Props) {
   const filters = parseFilters(await searchParams);
   const [result, categories] = await Promise.all([searchCourses(filters), categoryTree()]);
   return (
-    <div className="wrap py-10 lg:py-14">
-      <h1 className="mb-7 text-4xl sm:text-5xl">{filters.q ? <>Resultados para “{filters.q}”</> : "Todos los cursos"}</h1>
+    <><Cover tone={0} seed="catalogo"><h1 className="text-4xl sm:text-6xl">{filters.q ? <>Resultados para “{filters.q}”</> : "Todos los cursos"}</h1></Cover>
+    <div className="wrap py-8 lg:py-10">
       <FilterBar filters={filters} categories={categories} />
       {result.total ? (
         <>
@@ -34,6 +35,6 @@ export default async function Catalog({ searchParams }: Props) {
       ) : (
         <div className="mt-10"><Empty title="No encontramos cursos así" action={<ButtonLink kind="secondary" href="/cursos">Ver todos los cursos</ButtonLink>}>Prueba con una palabra más corta o quita alguno de los filtros.</Empty></div>
       )}
-    </div>
+    </div></>
   );
 }

@@ -4,6 +4,7 @@ import type { ComponentProps, ReactNode } from "react";
 const look = {
   primary: "bg-action text-on-action hover:bg-action-strong",
   secondary: "border border-field bg-panel text-ink hover:border-action hover:text-action",
+  spark: "bg-[#ffb81c] text-[#15181b] hover:bg-[#ffc94d]",
   danger: "border border-danger text-danger hover:bg-danger-tint",
 };
 export const buttonClass = (kind: keyof typeof look = "primary", small = false) =>
