@@ -53,6 +53,15 @@ export const quiz = z.object({
     )
     .max(LIMITS.questions),
 });
+/** Un curso completo escrito en archivos. Sus videos y adjuntos se suben después, desde el editor. */
+export const courseFile = details.omit({ categoryId: true, demoUrl: true }).extend({
+  category: text(80).min(1, "Escribe la categoría."),
+  price: price.shape.price,
+  modules: z.array(z.object({
+    title,
+    lessons: z.array(lesson.extend({ type: z.enum(["TEXT", "QUIZ"]), questions: quiz.shape.questions })).min(1, "El módulo no tiene clases.").max(LIMITS.lessonsPerModule),
+  })).min(1, "Agrega al menos un módulo.").max(LIMITS.modules),
+});
 export const invitation = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email("Escribe un correo válido.")),
   sharePct: z.number({ error: "Escribe un número." }).int("Usa un número entero.").min(0, "Usa 0 o más.").max(99, "Usa como máximo 99."),

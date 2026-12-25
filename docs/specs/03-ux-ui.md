@@ -29,5 +29,6 @@ Detalle en [07-pantallas](07-pantallas.md).
 - Los paneles priorizan tablas densas con búsqueda, filtros y acciones por fila; en móvil pasan a listas.
 - Toda pantalla define sus estados: cargando, vacío con siguiente paso, error con reintento y sin permiso.
 - El editor guarda automáticamente e indica cuándo guardó.
+- Las clases admiten subtítulos, listas, negrita, enlaces y código. Cada bloque de código se copia con un botón y se desplaza dentro de su recuadro; `salida` lo muestra como resultado.
 - Las acciones destructivas o de dinero piden confirmación y explican la consecuencia.
 - Textos en español claro, con el mismo nombre para cada acción en todo el flujo.

@@ -25,7 +25,9 @@ async function review(page: Page, paths: string[]) {
 
 test("accesibilidad y anchos: sitio público", async ({ page }) => {
   test.setTimeout(90_000);
-  await review(page, ["/", "/cursos", "/cursos/analisis-de-datos-con-python", "/planes", "/categorias", "/instructores/marina-solis", "/ingresar", "/registro", "/certificados", "/terminos", "/contacto"]);
+  await page.goto("/cursos/publica-tu-primera-web-desde-cero");
+  const lessonWithCode = await page.getByRole("link", { name: "Ver clase de muestra" }).getAttribute("href");
+  await review(page, [lessonWithCode!, "/", "/cursos", "/cursos/analisis-de-datos-con-python", "/planes", "/categorias", "/instructores/marina-solis", "/ingresar", "/registro", "/certificados", "/terminos", "/contacto"]);
 });
 
 test("accesibilidad y anchos: estudiante e instructora", async ({ page }) => {

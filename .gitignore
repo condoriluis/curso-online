@@ -13,3 +13,6 @@ next-env.d.ts
 .mail/
 .DS_Store
 /storage/
+
+# El contenido de los cursos no se publica en el repositorio.
+/contenido/

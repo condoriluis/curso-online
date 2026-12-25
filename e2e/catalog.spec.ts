@@ -1,6 +1,7 @@
 import { expect, test } from "./helpers";
 
-test("buscar sin tildes, filtrar y abrir una muestra", async ({ page }) => {
+test("buscar sin tildes, filtrar y abrir una muestra", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/");
   await page.getByLabel("Buscar cursos").fill("diseno");
   await page.getByRole("button", { name: "Buscar" }).click();
@@ -14,6 +15,9 @@ test("buscar sin tildes, filtrar y abrir una muestra", async ({ page }) => {
   await page.getByRole("link", { name: "Publica tu primera web desde cero" }).click();
   await page.getByRole("link", { name: "Ver clase de muestra" }).click();
   await expect(page.getByText("Una página web es un archivo de texto")).toBeVisible();
+  await page.getByRole("button", { name: /Copiar/ }).click();
+  await expect(page.getByRole("button", { name: /Copiado/ })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^<h1>Mi primera página<\/h1>\n/);
 });
 
 test("un curso sin publicar no se ve, ni en el sitemap", async ({ page, request }) => {

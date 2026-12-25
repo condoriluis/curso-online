@@ -14,7 +14,9 @@ import { AskForm, Thread } from "@/ui/learn/questions";
 import { Quiz } from "@/ui/learn/quiz";
 import { Tabs } from "@/ui/learn/tabs";
 import { threadView } from "@/ui/learn/thread-view";
-import { ButtonLink, Paragraphs } from "@/ui/kit";
+import { ButtonLink } from "@/ui/kit";
+import { RichText } from "@/ui/rich-text";
+import { SyllabusNav } from "@/ui/learn/syllabus-nav";
 
 type Props = { params: Promise<{ curso: string; leccion: string }> };
 
@@ -50,7 +52,7 @@ export default async function LessonPage(props: Props) {
     <ul className="max-w-prose border-t border-line">{l.resources.map((r) => <li key={r.id} className="border-b border-line"><a href={`/api/archivos/${r.asset.id}`} className="flex items-center gap-3 py-3 hover:text-action"><Download aria-hidden className="size-5 shrink-0" /><span className="min-w-0 flex-1 break-words">{r.asset.name}</span><span className="num text-sm text-soft">{fileSize(r.asset.size)}</span></a></li>)}</ul>
   );
   const tabs = [
-    ...(l.type !== "TEXT" && l.content ? [{ id: "apuntes", title: "Apuntes", content: <div className="max-w-prose"><Paragraphs text={l.content} /></div> }] : []),
+    ...(l.type !== "TEXT" && l.content ? [{ id: "apuntes", title: "Apuntes", content: <div className="max-w-prose"><RichText text={l.content} /></div> }] : []),
     ...(l.type !== "FILE" && files ? [{ id: "archivos", title: `Archivos (${l.resources.length})`, content: files }] : []),
     { id: "preguntas", title: threads.length ? `Preguntas (${threads.length})` : "Preguntas", content: <div className="space-y-7"><AskForm lesson={l.id} />{threads.length ? <div>{threads.map((t) => <Thread key={t.id} thread={threadView(t, user.id)} teaches={s.teaches} />)}</div> : <p className="text-soft">Nadie ha preguntado en esta clase. Si algo no quedó claro, probablemente no seas la única persona.</p>}</div> },
     ...(student ? [{ id: "notas", title: notes.length ? `Notas (${notes.length})` : "Notas", content: <Notes lesson={l.id} hasVideo={Boolean(l.videoId)} notes={notes.map(({ id, body, atSec }) => ({ id, body, atSec }))} /> }] : []),
@@ -66,7 +68,7 @@ export default async function LessonPage(props: Props) {
           <p className="text-soft lg:hidden"><Link className="link" href="/aprender">Mi aprendizaje</Link></p>
           <h1 className="mt-2 text-3xl sm:text-4xl lg:mt-0">{l.title}</h1>
           <details className="sala mt-6 rounded-md lg:hidden"><summary className="flex items-center justify-between gap-4 px-4 py-3.5 font-semibold">Temario<span className="num text-sm font-normal text-soft">Clase {index + 1} de {s.lessons.length}</span></summary><div className="px-1 pb-3">{syllabus}</div></details>
-          {l.type === "TEXT" && <div className="mt-7 max-w-prose text-lg leading-relaxed"><Paragraphs text={l.content} /></div>}
+          {l.type === "TEXT" && <div className="mt-7 max-w-prose text-lg leading-relaxed"><RichText text={l.content} /></div>}
           {l.type === "FILE" && files && <div className="mt-7">{files}</div>}
           {quiz && <div className="mt-7"><Quiz key={l.id} lesson={l.id} quiz={quiz} next={next} preview={!student} /></div>}
           <div className="mt-9 flex flex-wrap items-start justify-between gap-4 border-t border-line pt-6">
@@ -81,7 +83,7 @@ export default async function LessonPage(props: Props) {
       <aside aria-label="Temario" className="sala hidden lg:block">
         <div className="sticky top-0 flex max-h-dvh flex-col">
           <div className="border-b border-line px-5 pb-5 pt-6"><Link className="link text-sm text-soft" href="/aprender">Mi aprendizaje</Link><h2 className="mb-4 mt-2 text-xl">{course.title}</h2>{student && <Progress value={s.progress} label="Avance del curso" />}</div>
-          <nav aria-label="Clases del curso" className="overflow-y-auto px-2 py-2">{syllabus}</nav>
+          <SyllabusNav current={l.id}>{syllabus}</SyllabusNav>
         </div>
       </aside>
     </div>

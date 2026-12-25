@@ -19,6 +19,7 @@
     "db:seed": "tsx prisma/seed.ts",
     "jobs": "tsx src/jobs.ts",
     "admin": "tsx prisma/make-admin.ts",
+    "curso": "tsx prisma/import-course.ts",
     "setup": "prisma generate && prisma migrate deploy && tsx prisma/seed.ts",
     "postinstall": "prisma generate"
   },

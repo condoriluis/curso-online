@@ -66,6 +66,7 @@ Cualquier otra transición es un error y no cambia nada.
 - **En revisión no se edita:** hay que retirarlo primero.
 - **Coinstructor:** entra solo si acepta. Su porcentaje sale del titular y vuelve a él si se va; la suma es siempre 100.
 - **Duplicar:** copia textos, temario y cuestionarios, no los archivos.
+- **Cargar desde archivos:** crea un borrador de una cuenta instructora, con las mismas validaciones del editor. No reemplaza un curso existente ni salta la revisión.
 - **Lección nueva tras completar:** el certificado emitido sigue válido.
 - **Comprar un curso ya adquirido:** se bloquea antes de pagar. Si está suscrito, se informa y se permite.
 - **Pago de un pedido vencido:** se acepta el comprobante hasta 7 días después, si su cupón sigue libre. Más tarde lo resuelve administración.
