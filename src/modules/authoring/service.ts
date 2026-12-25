@@ -323,6 +323,30 @@ export async function duplicate(db: PrismaClient, actor: Actor, id: string) {
   }, { timeout: 30_000 });
 }
 
+/** Crea un borrador completo a partir de archivos. No reemplaza un curso que ya existe. */
+export async function importCourse(db: PrismaClient, actor: Actor, input: In<typeof S.courseFile>) {
+  if (!canTeach(actor)) throw new RuleError("Necesitas ser instructor para crear cursos.");
+  return db.$transaction(async (tx) => {
+    const { modules, category, ...sheet } = input;
+    const found = await tx.category.findFirst({ where: { name: { equals: category, mode: "insensitive" } } });
+    if (!found) throw new RuleError(`No existe la categoría “${category}”. Créala en Administrar, Categorías.`);
+    if (await tx.course.count({ where: { title: sheet.title, instructors: { some: { userId: actor.id } } } })) throw new RuleError(`Ya tienes un curso llamado “${sheet.title}”. Cámbiale el título o elimina el borrador.`);
+    const { id } = await tx.course.create({ data: { ...sheet, slug: crypto.randomUUID(), categoryId: found.id, instructors: { create: { userId: actor.id, isOwner: true, sharePct: 100 } } } });
+    for (const [position, m] of modules.entries()) {
+      const created = await tx.module.create({ data: { courseId: id, title: m.title, position } });
+      for (const [i, { minutes, questions, ...l }] of m.lessons.entries())
+        await tx.lesson.create({ data: {
+          ...l, moduleId: created.id, position: i, durationSec: Math.round(minutes * 60),
+          ...(l.type === "QUIZ" && { quiz: { create: { questions: { create: questions.map((q, n) => ({ ...q, position: n, options: { create: q.options.map((o, k) => ({ ...o, position: k })) } })) } } } }),
+        } });
+    }
+    await tx.course.update({ where: { id }, data: { slug: await freeSlug(tx, sheet.title, id) } });
+    await refresh(tx, id);
+    await audit(tx, { actorId: actor.id, action: "course.import", targetType: "Course", targetId: id, detail: { name: sheet.title } });
+    return id;
+  }, { timeout: 60_000 });
+}
+
 /* Instructores */
 export const invite = (db: PrismaClient, actor: Actor, id: string, input: In<typeof S.invitation>) =>
   change(db, actor, id, { manage: true }, async (tx, c) => {

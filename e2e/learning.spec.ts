@@ -189,7 +189,17 @@ test("el área de estudio cabe en un teléfono y no muestra errores", async ({ p
   const lesson = page.url();
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
   await page.getByText("Temario", { exact: false }).first().click();
-  await expect(page.getByRole("link", { name: /Comprueba lo que aprendiste/ })).toBeVisible();
+  const quiz = page.getByRole("link", { name: /Comprueba lo que aprendiste/ });
+  await expect(quiz).toBeVisible();
+  // En una ventana baja, el temario lateral se desplaza solo hasta la clase abierta.
+  await quiz.click();
+  await page.setViewportSize({ width: 1280, height: 420 });
+  await page.reload();
+  await expect.poll(() => page.getByRole("navigation", { name: "Clases del curso" }).evaluate((nav) => {
+    const link = nav.querySelector("[aria-current=page]")!.getBoundingClientRect(), box = nav.getBoundingClientRect();
+    return nav.scrollTop > 0 && link.top >= box.top && link.bottom <= box.bottom + 1;
+  })).toBe(true);
+  await page.setViewportSize({ width: 360, height: 740 });
   await page.goto("/aprender");
   const certificate = (await page.locator('a[href^="/certificados/"]').first().getAttribute("href"))!;
   for (const path of ["/aprender", lesson, "/avisos", "/certificados", certificate, "/cuenta"]) {

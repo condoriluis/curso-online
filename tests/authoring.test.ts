@@ -3,6 +3,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { PrismaClient } from "@/generated/prisma/client";
 import type { Actor } from "@/modules/auth/policy";
+import { parseCourse, parseModule } from "@/modules/authoring/course-file";
 import { orderOf, placeModule, sameStructure, stepLesson } from "@/modules/authoring/rules";
 import * as schemas from "@/modules/authoring/schemas";
 import * as s from "@/modules/authoring/service";
@@ -182,5 +183,43 @@ describe("temario", () => {
     const cents = (price: string) => schemas.price.parse({ price, inSubscription: true }).price;
     expect([cents("0"), cents("19,99"), cents("4.35"), cents("1.1")]).toEqual([0, 1999, 435, 110]);
     for (const bad of ["-1", "1e3", "10000", "1.999", ""]) expect(schemas.price.safeParse({ price: bad, inSubscription: true }).success).toBe(false);
+  });
+});
+
+describe("curso en archivos", () => {
+  const sheet = (x = {}) => JSON.stringify({ title: "Curso en archivos", subtitle: "Un subtítulo suficientemente largo", description: "d".repeat(90), category: "datos", level: "BEGINNER", price: "25,50", outcomes: ["a", "b"], requirements: [], ...x });
+  const source = "# Inicio\n\n::: clase Primera | 12 | muestra\nHola\n\n```md\n# No es un módulo\n```\n\n::: cuestionario Repaso | 5 | opcional\n? ¿Cuánto es 2 + 2?\n- 3\n+ 4\n> Se suman.\n";
+  const course = (x = {}) => parseCourse(sheet(x), [{ name: "01.md", source }]);
+
+  it("lee clases, marcas y cuestionarios", () => {
+    const m = parseModule("01.md", source);
+    expect(m.title).toBe("Inicio");
+    expect(m.lessons[0]).toMatchObject({ type: "TEXT", title: "Primera", minutes: 12, isPreview: true, isRequired: true, content: "Hola\n\n```md\n# No es un módulo\n```" });
+    expect(m.lessons[1]).toMatchObject({ type: "QUIZ", isRequired: false, questions: [{ text: "¿Cuánto es 2 + 2?", explanation: "Se suman.", options: [{ text: "3", isCorrect: false }, { text: "4", isCorrect: true }] }] });
+  });
+  it("explica dónde está el error", () => {
+    expect(() => parseModule("01.md", "sin título")).toThrow("falta el título");
+    expect(() => parseModule("01.md", "# A\n::: clase B | 5 | gratis\nx")).toThrow("“gratis”");
+    expect(() => parseModule("01.md", "# A\n::: cuestionario B | 5\nhola")).toThrow("no empieza con");
+    expect(() => parseCourse("{", [])).toThrow("JSON");
+    expect(() => parseCourse(sheet(), [{ name: "1", source: "# Uno\n::: cuestionario Repaso | 5\n? ¿Sí?\n- a\n- b" }])).toThrow("correcta");
+    expect(() => parseCourse(sheet(), [{ name: "1", source: "# Uno\n::: clase Primera\nx" }])).toThrow("número");
+  });
+  it("crea un borrador listo para revisar", async () => {
+    const id = await s.importCourse(db, owner, course());
+    const c = await db.course.findUniqueOrThrow({ where: { id }, include: { modules: { include: { lessons: { include: { quiz: { include: { questions: { include: { options: true } } } } }, orderBy: { position: "asc" } } } }, instructors: true } });
+    expect(c).toMatchObject({ status: "DRAFT", price: 2550, slug: "curso-en-archivos", lessonCount: 2, durationSec: 17 * 60 });
+    expect(c.instructors).toMatchObject([{ userId: owner.id, isOwner: true, sharePct: 100 }]);
+    expect(c.modules[0]!.lessons[1]!.quiz!.questions[0]!.options).toHaveLength(2);
+    await s.submit(db, owner, id, "");
+  });
+  it("rechaza a quien no enseña, los repetidos y una categoría que no existe", async () => {
+    await expect(s.importCourse(db, { ...stranger, isInstructor: false }, course())).rejects.toThrow("Necesitas ser instructor");
+    await expect(s.importCourse(db, { ...owner, status: "SUSPENDED" }, course())).rejects.toThrow("Necesitas ser instructor");
+    await expect(s.importCourse(db, owner, course({ category: "Cocina" }))).rejects.toThrow("Cocina");
+    await s.importCourse(db, owner, course());
+    await expect(s.importCourse(db, owner, course())).rejects.toThrow("Ya tienes");
+    await s.importCourse(db, partner, course());
+    expect(await db.course.count()).toBe(2);
   });
 });

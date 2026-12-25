@@ -39,6 +39,15 @@ Abre http://localhost:3000. Cuentas de ejemplo, todas con la contraseña `curso-
 
 El administrador debe activar la verificación en dos pasos antes de entrar al panel. Sin `SMTP_URL`, los correos se guardan en la carpeta `.mail`: abre el archivo y copia el enlace.
 
+## Cargar un curso escrito en archivos
+Un curso de texto y cuestionarios puede escribirse fuera del editor: una carpeta con `curso.json` (la ficha) y un archivo `.md` por módulo, en orden alfabético. El formato está al inicio de [`course-file.ts`](src/modules/authoring/course-file.ts).
+
+```bash
+npm run curso -- contenido/mi-curso marina@example.com
+```
+
+Queda como borrador de esa cuenta instructora: revísalo, súmale videos y envíalo a revisión. La carpeta `contenido/` no se sube al repositorio, que es público: guarda una copia aparte.
+
 ## Cobrar
 1. En **Administrar, Cobros**, sube el QR de tu banco o completa los datos de la cuenta. Hasta entonces, las compras están cerradas.
 2. Los datos de cobro del ejemplo son ficticios: cámbialos antes de publicar.

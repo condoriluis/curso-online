@@ -51,7 +51,7 @@ export function DetailsForm({ course, initial, categories, live }: { course: str
         <Field label="Categoría" name="categoryId" error={saver.error("categoryId")}>{(p) => <CategorySelect {...p} categories={categories} {...bind("categoryId")} />}</Field>
         <Field label="Nivel" name="level">{(p) => <select {...p} {...bind("level")}>{Object.entries(levels).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>}</Field>
       </div>
-      <Field label="Descripción" name="description" error={saver.error("description")} hint="Deja una línea en blanco para separar párrafos.">{(p) => <textarea {...p} className={area} rows={8} maxLength={8000} {...bind("description")} />}</Field>
+      <Field label="Descripción" name="description" error={saver.error("description")} hint="Una línea en blanco separa párrafos. Usa ## para un subtítulo, - para una lista, **negrita**, `código` y ``` en una línea antes y después de un bloque de código.">{(p) => <textarea {...p} className={area} rows={8} maxLength={8000} {...bind("description")} />}</Field>
       <Field label="Qué podrá hacer al terminar" name="outcomes" error={saver.error("outcomes") ?? saver.error("outcomes.0")} hint="Un resultado por línea, al menos dos.">{(p) => <textarea {...p} className={area} rows={5} {...bind("outcomes")} />}</Field>
       <Field label="Qué necesita antes de empezar" name="requirements" error={saver.error("requirements")} hint="Un requisito por línea. Puede quedar vacío.">{(p) => <textarea {...p} className={area} rows={3} {...bind("requirements")} />}</Field>
       <Field label="Enlace a una demo del proyecto (opcional)" name="demoUrl" type="url" placeholder="https://" error={saver.error("demoUrl")} {...bind("demoUrl")} />
@@ -94,7 +94,7 @@ export function LessonForm({ course, lesson, type, initial, live }: { course: st
   return (
     <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); void saver.saveNow(); }}>
       <Field label="Título de la clase" name="title" maxLength={120} error={saver.error("title")} value={v.title} onChange={(e) => setV({ ...v, title: e.target.value })} />
-      <Field label={type === "TEXT" ? "Texto de la clase" : "Descripción o apuntes (opcional)"} name="content" error={saver.error("content")} hint="Deja una línea en blanco para separar párrafos.">{(p) => <textarea {...p} className={area} rows={type === "TEXT" ? 16 : 6} maxLength={30000} value={v.content} onChange={(e) => setV({ ...v, content: e.target.value })} />}</Field>
+      <Field label={type === "TEXT" ? "Texto de la clase" : "Descripción o apuntes (opcional)"} name="content" error={saver.error("content")} hint="Una línea en blanco separa párrafos. Usa ## para un subtítulo, - para una lista, **negrita**, `código` y ``` en una línea antes y después de un bloque de código.">{(p) => <textarea {...p} className={area} rows={type === "TEXT" ? 16 : 6} maxLength={30000} value={v.content} onChange={(e) => setV({ ...v, content: e.target.value })} />}</Field>
       {type !== "VIDEO" && <div className="max-w-52"><Field label="Duración en minutos" name="minutes" type="number" min={0} max={1000} error={saver.error("minutes")} value={v.minutes} onChange={(e) => setV({ ...v, minutes: e.target.value })} /></div>}
       <fieldset className="space-y-4"><legend className="mb-3 font-semibold">Opciones</legend>
         <Check label="Visible" hint={saver.error("isVisible") ?? "Si la ocultas, no aparece en el temario."} checked={v.isVisible} onChange={(isVisible) => setV({ ...v, isVisible })} />
