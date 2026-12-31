@@ -1,9 +1,9 @@
-import { createReadStream, createWriteStream } from "node:fs";
+import { createWriteStream } from "node:fs";
 import { mkdir, open, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import type { ReadableStream as WebStream } from "node:stream/web";
+import { ReadableStream as WebStream } from "node:stream/web";
 import { env } from "@/env";
 
 export class FileError extends Error {
@@ -118,6 +118,21 @@ export function parseRange(header: string | null, size: number): { start: number
   return start > end || start >= size ? null : { start, end };
 }
 
+/** Lee solo cuando el reproductor pide más. Al cortar no queda ninguna lectura que entregue datos a una respuesta ya cerrada. */
+async function* chunks(file: string, start: number, end: number) {
+  const handle = await open(file);
+  try {
+    for (let at = start; at <= end;) {
+      const { buffer, bytesRead } = await handle.read(Buffer.allocUnsafe(Math.min(64 * 1024, end - at + 1)), 0, null, at);
+      if (!bytesRead) throw new Error("El archivo quedó más corto durante la entrega.");
+      at += bytesRead;
+      yield buffer.subarray(0, bytesRead);
+    }
+  } finally {
+    await handle.close();
+  }
+}
+
 export async function serve(id: string, request: Request, headers: Record<string, string>) {
   const file = place(id);
   const info = await stat(file).catch(() => null);
@@ -125,10 +140,10 @@ export async function serve(id: string, request: Request, headers: Record<string
   const range = parseRange(request.headers.get("range"), info.size);
   if (range === null) return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${info.size}` } });
   const { start, end } = range ?? { start: 0, end: info.size - 1 };
-  const stream = createReadStream(file, { start, end });
+  const parts = chunks(file, start, end);
   // El reproductor corta la descarga al adelantar: hay que cerrar el archivo.
-  request.signal.addEventListener("abort", () => stream.destroy());
-  return new Response(Readable.toWeb(stream) as ReadableStream, {
+  request.signal.addEventListener("abort", () => void parts.return().catch(() => {}));
+  return new Response(WebStream.from(parts) as unknown as ReadableStream, {
     status: range ? 206 : 200,
     headers: { ...headers, "Accept-Ranges": "bytes", "Content-Length": String(end - start + 1), ...(range && { "Content-Range": `bytes ${start}-${end}/${info.size}` }) },
   });

@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, utimes } from "node:fs/promises";
+import { mkdtemp, readFile, rename, rm, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -56,5 +56,30 @@ describe("archivos", () => {
     expect(await (await get("bytes=8-99")).text()).toBe("89");
     expect((await get("bytes=10-")).status).toBe(416);
     expect((await files.serve("no-existe-aqui", new Request("http://x"), {})).status).toBe(404);
+  });
+  it("cortar un video a medias no deja errores ni archivos abiertos", async () => {
+    await writeFile(path.join(dir, "video-largo"), Buffer.alloc(4 * 1024 ** 2));
+    const errors: unknown[] = [], note = (e: unknown) => errors.push(e);
+    process.on("uncaughtException", note);
+    try {
+      await Promise.all(Array.from({ length: 200 }, async (_, i) => {
+        const stop = new AbortController();
+        const reader = (await files.serve("video-largo", new Request("http://x", { signal: stop.signal }), {})).body!.getReader();
+        for (let n = 0; n <= i % 4; n++) await reader.read();
+        // Con la lectura en pausa, pedir más y cortar enseguida: así se corta un video al adelantarlo.
+        await new Promise((next) => setTimeout(next, 20));
+        const pending = reader.read().catch(() => {});
+        if (i % 2) stop.abort();
+        await reader.cancel().catch(() => {});
+        await pending;
+        stop.abort();
+      }));
+      await new Promise((next) => setTimeout(next, 200));
+    } finally {
+      process.off("uncaughtException", note);
+    }
+    expect(errors).toEqual([]);
+    // En Windows, un archivo que sigue abierto no se puede reemplazar.
+    await rename(path.join(dir, "video-largo"), path.join(dir, "video-cerrado"));
   });
 });
