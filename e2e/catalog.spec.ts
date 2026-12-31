@@ -17,7 +17,12 @@ test("buscar sin tildes, filtrar y abrir una muestra", async ({ page, context })
   await expect(page.getByText("Una página web es un archivo de texto")).toBeVisible();
   await page.getByRole("button", { name: /Copiar/ }).click();
   await expect(page.getByRole("button", { name: /Copiado/ })).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^<h1>Mi primera página<\/h1>\n/);
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^<h1>Mi primera página<\/h1>\r?\n/);
+});
+
+test("una dirección con caracteres inválidos se rechaza sin error interno", async ({ request }) => {
+  for (const path of ["/cursos?q=%00", "/cursos/%00", "/cursos/%E0%A4%A", "/certificados/%00"]) expect((await request.get(path)).status(), path).toBe(400);
+  expect((await request.get("/cursos?q=100%25")).status()).toBe(200);
 });
 
 test("un curso sin publicar no se ve, ni en el sitemap", async ({ page, request }) => {

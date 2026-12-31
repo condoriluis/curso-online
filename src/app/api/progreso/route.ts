@@ -6,7 +6,7 @@ import { db } from "@/modules/db";
 import { MAX_PING } from "@/modules/learning/rules";
 import { recordWatch } from "@/modules/learning/service";
 
-const schema = z.object({ lessonId: z.string().min(1).max(64), position: z.number().int().min(0).max(100_000).nullable(), seconds: z.number().int().min(0).max(MAX_PING) });
+const schema = z.object({ lessonId: z.string().regex(/^[\w-]{1,64}$/), position: z.number().int().min(0).max(100_000).nullable(), seconds: z.number().int().min(0).max(MAX_PING) });
 
 /** Es una ruta y no una acción para poder enviarla también al cerrar la página. */
 export async function POST(request: Request) {

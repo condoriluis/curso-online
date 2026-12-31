@@ -181,6 +181,8 @@ test("video con acceso manual: posición, subtítulos, notas, preguntas y retiro
   await admin.getByRole("button", { name: "Retirar acceso" }).click();
   await expect(admin.getByText("Acceso retirado")).toBeVisible();
   for (const file of [src, track]) expect((await page.request.get(file)).status()).toBe(404);
+  const invalid = await page.request.post("/api/progreso", { headers: { origin: "http://localhost:3100" }, data: { lessonId: "\0", position: 1, seconds: 5 } });
+  expect(invalid.status()).toBe(400);
   const ping = await page.request.post("/api/progreso", { headers: { origin: "http://localhost:3100" }, data: { lessonId: lesson.split("/").pop(), position: 1, seconds: 5 } });
   expect(ping.status()).toBe(403);
   await page.goto(lesson);

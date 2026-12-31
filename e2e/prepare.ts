@@ -7,8 +7,10 @@ const client = new Client({ connectionString: process.env.DATABASE_URL });
 await client.connect();
 await client.query('DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public');
 await client.end();
-execFileSync("npx", ["prisma", "migrate", "deploy"], { stdio: "inherit" });
-execFileSync("npx", ["tsx", "prisma/seed.ts"], { stdio: "inherit", env: { ...process.env, NODE_ENV: "development" } });
+// En Windows, npx es un .cmd y solo se ejecuta a través de la consola.
+const shell = process.platform === "win32";
+execFileSync("npx", ["prisma", "migrate", "deploy"], { stdio: "inherit", shell });
+execFileSync("npx", ["tsx", "prisma/seed.ts"], { stdio: "inherit", shell, env: { ...process.env, NODE_ENV: "development" } });
 
 // Cuentas propias para las pruebas que corren en paralelo.
 const { db } = await import("../src/modules/db");
